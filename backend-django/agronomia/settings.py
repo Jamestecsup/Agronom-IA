@@ -1,10 +1,8 @@
-"""Agronom-IA backend Django (servicio de usuario).
-
-Recibe las fotos del móvil, las valida y almacena, y ejecuta el pipeline de
-identificación + información usando Pl@ntNet y Gemini con las skills.
-"""
+"""Configuración del backend de administración de Agronom-IA."""
 import os
 import sys
+
+from django.core.exceptions import ImproperlyConfigured
 
 # Usar PyMySQL como driver MySQL (evita dependencias nativas del sistema).
 try:
@@ -22,7 +20,11 @@ try:
 except ImportError:
     pass
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "insecure-dev-key")
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "").strip()
+if not SECRET_KEY or SECRET_KEY == "insecure-dev-key":
+    if os.environ.get("DJANGO_ALLOW_INSECURE_KEY", "").lower() != "true":
+        raise ImproperlyConfigured("Configura DJANGO_SECRET_KEY antes de iniciar Django.")
+    SECRET_KEY = "insecure-dev-key"
 DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() in ("1", "true", "yes")
 
 ALLOWED_HOSTS = [
@@ -36,14 +38,16 @@ ALLOWED_HOSTS = [
 CORS_ALLOWED_ORIGINS = [
     o.strip()
     for o in os.environ.get(
-        "CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
+        "CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
     ).split(",")
     if o.strip()
 ]
 
 INSTALLED_APPS = [
+    "django.contrib.admin",
     "django.contrib.contenttypes",
     "django.contrib.auth",
+    "django.contrib.messages",
     "django.contrib.sessions",
     "django.contrib.staticfiles",
     "rest_framework",
@@ -53,7 +57,13 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
+    "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
 ROOT_URLCONF = "agronomia.urls"
@@ -63,13 +73,19 @@ TEMPLATES = [
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "DIRS": [],
         "APP_DIRS": True,
-        "OPTIONS": {"context_processors": []},
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ]
+        },
     },
 ]
 
 WSGI_APPLICATION = "agronomia.wsgi.application"
 
-# --- Base de datos MySQL (XAMPP) ---
+# --- Base de datos MySQL Server ---
 # Con USE_SQLITE=1 se usa SQLite (solo para pruebas locales rápidas).
 if os.environ.get("USE_SQLITE", "").lower() in ("1", "true", "yes"):
     DATABASES = {
@@ -99,28 +115,10 @@ USE_TZ = True
 STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# --- Configuración del pipeline ---
-PLANTNET_API_KEY = os.environ.get("PLANTNET_API_KEY", "")
-PLANTNET_BASE_URL = os.environ.get(
-    "PLANTNET_BASE_URL", "https://my-api.plantnet.org/"
-)
-PLANTNET_PROJECT = os.environ.get("PLANTNET_PROJECT", "all")
-PLANTNET_LANG = os.environ.get("PLANTNET_LANG", "es")
-
-AI_API_KEY = os.environ.get("AI_API_KEY", "")
-AI_BASE_URL = os.environ.get(
-    "AI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/"
-)
-AI_MODEL = os.environ.get("AI_MODEL", "gemini-3.5-flash-lite")
-
-PLANT_UPLOAD_DIR = os.environ.get("PLANT_UPLOAD_DIR", "C:/xampp/plant-images")
-
-# Skills del pipeline (archivos Markdown cargados en runtime).
-SKILLS_DIR = os.path.join(BASE_DIR, "skills")
-
-# Límites de subida (compatibles con el móvil: 1-5 fotos, 15 MiB c/u).
-MAX_UPLOAD_IMAGES = 5
-MAX_IMAGE_BYTES = 15 * 1024 * 1024
+# El panel puede leer referencias a fotos del volumen compartido.
+PLANT_UPLOAD_DIR = os.environ.get("UPLOAD_DIR", os.environ.get(
+    "PLANT_UPLOAD_DIR", os.path.join(BASE_DIR, "..", "media", "plant-images")
+))
 
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": [

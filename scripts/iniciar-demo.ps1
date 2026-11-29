@@ -1,8 +1,9 @@
 <#
   Inicia todos los servicios de Agronom-IA para la demo.
 
-  Orden: MySQL (XAMPP) -> Django (usuario) -> Spring (admin) -> webs -> emulador.
+  Requiere MySQL Server activo. Orden: migraciones Django -> Django (admin) -> Spring (usuario) -> webs -> emulador.
   Si un servicio ya está corriendo, lo respeta y no lo duplica.
+  Los servicios escuchan en 127.0.0.1 por defecto; usa -ExponerRed para abrirlos a la red.
 
   Uso:
       powershell -ExecutionPolicy Bypass -File scripts\iniciar-demo.ps1
@@ -11,17 +12,25 @@
   No llama a Pl@ntNet ni a la IA: solo levanta los servicios.
 #>
 param(
-    [switch]$ConEmulador
+    [switch]$ConEmulador,
+    [switch]$ExponerRed
 )
 
 $ErrorActionPreference = "Stop"
 $raiz = Split-Path -Parent $PSScriptRoot
 
-$mysqlExe = "C:\xampp\mysql\bin\mysqld.exe"
-$mysqlIni = "C:\xampp\mysql\bin\my.ini"
 $adb = Join-Path $env:LOCALAPPDATA "Android\Sdk\platform-tools\adb.exe"
 $emuladorExe = Join-Path $env:LOCALAPPDATA "Android\Sdk\emulator\emulator.exe"
 $jarSpring = Join-Path $raiz "backend-spring\target\agronomia-backend-0.1.0-SNAPSHOT.jar"
+$archivoEnvDjango = Join-Path $raiz "backend-django\.env"
+
+$pythonDjango = Join-Path $raiz "backend-django\.venv\Scripts\python.exe"
+if (-not (Test-Path -LiteralPath $pythonDjango)) { throw "Falta el entorno virtual de Django. Consulta backend-django/README.md." }
+if (-not (Test-Path -LiteralPath $archivoEnvDjango)) { throw "Falta backend-django/.env." }
+
+$archivoEnvSpring = Join-Path $raiz "backend-spring\.env"
+if (-not (Test-Path -LiteralPath $archivoEnvSpring)) { throw "Falta backend-spring/.env." }
+$direccion = if ($ExponerRed) { "0.0.0.0" } else { "127.0.0.1" }
 
 function Puerto-Abierto {
     param([int]$Puerto, [string]$Equipo = "127.0.0.1")
@@ -46,56 +55,68 @@ function Iniciar-Ventana {
         -WindowStyle Normal | Out-Null
 }
 
+function Spring-BootJar-Valido {
+    param([string]$Ruta)
+    if (-not (Test-Path $Ruta)) { return $false }
+
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $archivoZip = [System.IO.Compression.ZipFile]::OpenRead($Ruta)
+    try {
+        $tieneClases = $archivoZip.Entries | Where-Object { $_.FullName -like "BOOT-INF/classes/*" } | Select-Object -First 1
+        $tieneDependencias = $archivoZip.Entries | Where-Object { $_.FullName -like "BOOT-INF/lib/*" } | Select-Object -First 1
+        return [bool]($tieneClases -and $tieneDependencias)
+    } catch {
+        return $false
+    } finally {
+        $archivoZip.Dispose()
+    }
+}
+
 Write-Host ""
 Write-Host "=== Agronom-IA | inicio de la demo ===" -ForegroundColor Green
 Write-Host ""
 
-# 1. MySQL -----------------------------------------------------------------
-if (Puerto-Abierto 3306) {
-    Write-Host "[1/5] MySQL ya esta encendido."
-} else {
-    Write-Host "[1/5] Encendiendo MySQL (XAMPP)..."
-    if (-not (Test-Path $mysqlExe)) { throw "No se encontro $mysqlExe" }
-    Start-Process -FilePath $mysqlExe `
-        -ArgumentList @("--defaults-file=$mysqlIni", "--standalone") `
-        -WindowStyle Minimized | Out-Null
-    Esperar-Puerto 3306 "MySQL" 60
-    Write-Host "      MySQL listo en el puerto 3306."
+# 1. MySQL Server ----------------------------------------------------------
+if (-not (Puerto-Abierto 3306)) {
+    throw "MySQL Server no responde en 127.0.0.1:3306. Inicia el servicio de Windows e inténtalo de nuevo."
 }
+Write-Host "[1/5] MySQL Server responde en el puerto 3306."
 
-# 2. Django (servicio de usuario) ------------------------------------------
+# Django crea las tablas base. Flyway adopta el esquema al arrancar Spring.
+& (Join-Path $PSScriptRoot "migrar-db.ps1")
+if ($LASTEXITCODE -ne 0) { throw "Fallaron las migraciones de Django." }
+
+# 2. Django (administración) ------------------------------------------
 if (Puerto-Abierto 8000) {
     Write-Host "[2/5] Django ya esta corriendo."
 } else {
-    Write-Host "[2/5] Iniciando Django (servicio de usuario)..."
+    Write-Host "[2/5] Iniciando Django (administracion)..."
     $comando = "Set-Location '$raiz\backend-django'; " +
-               "Write-Host 'Django | servicio de usuario' -ForegroundColor Cyan; " +
-               "py manage.py runserver 0.0.0.0:8000 --noreload"
+               "Write-Host 'Django | panel de administracion' -ForegroundColor Cyan; " +
+               "& '.\.venv\Scripts\python.exe' manage.py runserver ${direccion}:8000 --noreload"
     Iniciar-Ventana $comando
     Esperar-Puerto 8000 "Django" 90
     Write-Host "      Django listo en http://127.0.0.1:8000"
 }
 
-# 3. Spring (servicio de administracion) -----------------------------------
+# 3. Spring (usuario, identificación y horarios) ------------
 if (Puerto-Abierto 8081) {
     Write-Host "[3/5] Spring ya esta corriendo."
 } else {
-    Write-Host "[3/5] Iniciando Spring Boot (panel de administracion)..."
-    if (-not (Test-Path $jarSpring)) {
-        Write-Host "      Construyendo el jar (solo la primera vez)..."
+    Write-Host "[3/5] Iniciando Spring Boot (usuario y horarios)..."
+    if (-not (Spring-BootJar-Valido $jarSpring)) {
+        Write-Host "      Construyendo el jar de Spring Boot..."
         Push-Location (Join-Path $raiz "backend-spring")
-        try { .\mvnw.cmd -q -DskipTests package } finally { Pop-Location }
+        try {
+            .\mvnw.cmd -q -DskipTests package
+            if ($LASTEXITCODE -ne 0 -or -not (Spring-BootJar-Valido $jarSpring)) {
+                throw "No se pudo generar un jar ejecutable de Spring Boot."
+            }
+        } finally { Pop-Location }
     }
-    $dbUsuario = if ($env:DB_USERNAME) { $env:DB_USERNAME } else { "agronomia_api" }
-    $dbClave = if ($env:DB_PASSWORD) { $env:DB_PASSWORD } else { "agronomia_local_2026" }
-    $token = if ($env:ADMIN_TOKEN_SECRET) { $env:ADMIN_TOKEN_SECRET } else { "dev-only-change-me" }
-    $comando = "`$env:DB_USERNAME='$dbUsuario'; " +
-               "`$env:DB_PASSWORD='$dbClave'; " +
-               "`$env:ADMIN_TOKEN_SECRET='$token'; " +
-               "`$env:SERVER_PORT='8081'; " +
-               "Set-Location '$raiz\backend-spring'; " +
-               "Write-Host 'Spring Boot | panel de administracion' -ForegroundColor Cyan; " +
-               "java -jar 'target\agronomia-backend-0.1.0-SNAPSHOT.jar'"
+    $comando = "Set-Location '$raiz\backend-spring'; " +
+               "Write-Host 'Spring Boot | servicio de usuario' -ForegroundColor Cyan; " +
+               "java -jar 'target\agronomia-backend-0.1.0-SNAPSHOT.jar' '--server.address=$direccion'"
     Iniciar-Ventana $comando
     Esperar-Puerto 8081 "Spring" 90
     Write-Host "      Spring listo en http://127.0.0.1:8081"
@@ -107,7 +128,7 @@ $webs = @(
     @{ Puerto = 5173; Carpeta = "web-admin"; Nombre = "Panel de administracion" }
 )
 foreach ($web in $webs) {
-    if (Puerto-Abierto $web.Puerto "localhost") {
+    if (Puerto-Abierto $web.Puerto "127.0.0.1") {
         Write-Host "[4/5] $($web.Nombre) ya esta corriendo."
         continue
     }
@@ -117,9 +138,9 @@ foreach ($web in $webs) {
     }
     Write-Host "[4/5] Iniciando $($web.Nombre)..."
     $comando = "Set-Location '$ruta'; " +
-               "Write-Host '$($web.Nombre)' -ForegroundColor Cyan; npm run dev"
+               "Write-Host '$($web.Nombre)' -ForegroundColor Cyan; npm.cmd run dev -- --host $direccion"
     Iniciar-Ventana $comando
-    Esperar-Puerto $web.Puerto $web.Nombre 60 "localhost"
+    Esperar-Puerto $web.Puerto $web.Nombre 60 "127.0.0.1"
     Write-Host "      $($web.Nombre) listo en http://localhost:$($web.Puerto)"
 }
 
@@ -149,10 +170,10 @@ Write-Host ""
 powershell -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "check-servicios.ps1")
 Write-Host ""
 Write-Host "Cuentas de demo:" -ForegroundColor Yellow
-Write-Host "  Web usuario : http://localhost:5174   agricultor / Campo12345"
-Write-Host "  Panel admin : http://localhost:5173   admin / Admin12345"
-Write-Host "  Django API  : http://127.0.0.1:8000/agronomia-api/api/health"
-Write-Host "  Spring API  : http://127.0.0.1:8081/api/admin/health"
+Write-Host "  Web usuario : http://localhost:5174"
+Write-Host "  Panel admin : http://localhost:5173"
+Write-Host "  Django API  : http://127.0.0.1:8000/api/admin/health"
+Write-Host "  Spring API  : http://127.0.0.1:8081/agronomia-api/api/health"
 Write-Host ""
 Write-Host "Recorrido sugerido:" -ForegroundColor Yellow
 Write-Host "  1. Web usuario: identificar un girasol y leer la ficha (8 secciones,"

@@ -1,105 +1,49 @@
-# Agronom-IA: servicio de administración (Spring Boot)
+# Backend Spring Boot · usuario
 
-Servicio Java/Spring Boot del panel de administración. Comparte **una sola base
-MySQL (XAMPP)** con el backend Django: Django atiende al móvil y a la web de
-usuario (identificación con Pl@ntNet + Gemini), y este servicio atiende a la web
-de administración (login con roles, usuarios, identificaciones y estadísticas).
+Spring Boot 3 y Java 17 sirven Android y la web de usuario en `127.0.0.1:8081/agronomia-api/api/`. Usa MySQL Connector/J, Flyway y PDFBox. El panel se sirve en Django.
 
-El módulo `images` proviene del trabajo de Fernando (rama `Fernando`) y se
-conserva como contrato heredado de subida de imágenes.
+## Arranque
 
-## Módulos
+Copia `application-example.env` a `.env`, configura las variables y lanza ambos backends desde la raíz con `scripts/iniciar-demo.ps1`. Para ejecutar Spring por separado, aprovisiona la base y ejecuta primero `scripts/migrar-db.ps1` desde la raíz. Luego ejecuta `.\mvnw.cmd spring-boot:run` desde este directorio. Spring lee su propio `.env`.
 
-    src/main/java/com/agronomia/backend/
-      AgronomiaBackendApplication.java
-      images/     subida de imágenes heredada (PHP-compatible)
-      admin/      panel: login con roles, usuarios, plantas, chat y estadísticas
-
-## Requisitos
-
-- JDK 17 (el proyecto usa Java 17).
-- MySQL/MariaDB de XAMPP encendido (puerto 3306).
-- Base `agronomia` con las tablas de Django ya migradas (ver `backend-django/README.md`).
-
-No hace falta instalar Maven: el proyecto incluye el wrapper (`mvnw.cmd`).
-
-## Cómo ejecutarlo
-
-1. Enciende MySQL desde el panel de XAMPP.
-2. Aplica las migraciones de Django una vez (crean `auth_user`, `core_profile`,
-   `core_plantidentification`, `core_chatmessage`, etc.):
-   ```powershell
-   cd backend-django
-   py manage.py migrate
-   py manage.py seed_demo
-   ```
-3. Arranca Spring:
-   ```powershell
-   cd backend-spring
-   .\mvnw.cmd spring-boot:run
-   ```
-
-El servicio queda en `http://127.0.0.1:8081`.
-
-### Variables de entorno
-
-| Variable | Por defecto | Uso |
-|---|---|---|
-| `DB_URL` | `jdbc:mariadb://127.0.0.1:3306/agronomia` | Conexión MySQL |
-| `DB_USERNAME` | `root` | Usuario (XAMPP) |
-| `DB_PASSWORD` | vacío | Contraseña |
-| `SERVER_PORT` | `8081` | Puerto HTTP |
-| `ADMIN_TOKEN_SECRET` | `dev-only-change-me` | Firma de los tokens del panel |
-| `ADMIN_TOKEN_TTL_HOURS` | `8` | Duración de la sesión |
-| `ADMIN_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Orígenes permitidos del frontend |
-
-En un equipo compartido cambia `ADMIN_TOKEN_SECRET` y usa la cuenta
-`agronomia_api` creada por `docs/sql/agronomia.sql` en lugar de `root`.
-
-## Usuarios demo
-
-`py manage.py seed_demo` crea (solo para desarrollo local):
-
-| Usuario | Contraseña | Rol |
-|---|---|---|
-| `admin` | `Admin12345` | admin (entra al panel) |
-| `agricultor` | `Campo12345` | user (solo móvil/web de usuario) |
-
-Puedes cambiarlas con `DEMO_ADMIN_PASSWORD` / `DEMO_USER_PASSWORD` y
-`--reset-passwords`.
-
-## Endpoints del panel
-
-| Método y ruta | Descripción |
+| Variables | Uso |
 |---|---|
-| `POST /api/admin/auth/login` | Login; exige rol `admin` y devuelve token |
-| `GET /api/admin/auth/me` | Sesión actual (requiere token) |
-| `GET /api/admin/health` | Estado del servicio y de la base (público) |
-| `GET /api/admin/stats` | Totales, especies más identificadas y actividad de 14 días |
-| `GET /api/admin/users?q=&limit=` | Usuarios con su rol y estado |
-| `PATCH /api/admin/users/{id}` | Cambia `role` y/o `active` (no puedes quitarte tu propio rol) |
-| `GET /api/admin/plants?limit=` | Identificaciones recientes |
-| `GET /api/admin/chats?limit=` | Mensajes de chat recientes |
-| `POST /agronomia-api/api/images.php` | Contrato heredado de Fernando para subir fotos (el flujo activo usa el de Django). |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | MySQL Server 8.4 y cuenta `agronomia_api`. |
+| `DB_MIGRATE_USER`, `DB_MIGRATE_PASSWORD` | Cuenta `agronomia_admin` para Flyway. |
+| `USER_TOKEN_SECRET` | Firma de la API de usuario. Usa un secreto aleatorio de 24 caracteres como mínimo. |
+| `PLANTNET_API_KEY` | Identificar especies. `PLANTNET_BASE_URL`, `PLANTNET_PROJECT` y `PLANTNET_LANG` son opcionales. |
+| `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | Proveedor compatible con OpenAI. `AI_VISION_MODEL` usa el modelo de texto cuando se omite. |
+| `AI_KEYS_MASTER_KEY` | Clave maestra AES-256 en Base64 (32 bytes aleatorios) para guardar perfiles propios. Mantén una copia protegida. |
+| `AI_KEYS_KID`, `AI_KEYS_PREVIOUS` | Identificador activo (por defecto `v1`) y mapa JSON de claves históricas por identificador para rotación. Una alta o actualización de credencial cifra con el identificador activo. Conserva los identificadores históricos hasta reemplazar las credenciales. |
+| `AI_ALLOW_PRIVATE_HOSTS` | Opt-in local de desarrollo, apagado por defecto. HTTP solo se admite para hosts locales permitidos. |
+| `AI_SYSTEM_DAILY_QUOTA` | Máximo de intentos de proveedor del sistema por usuario al día en UTC. Por defecto, 25. Una ficha suele usar unas 5 llamadas. Ajusta la cuota al límite real del proveedor del sistema, teniendo en cuenta el uso conjunto de todas las cuentas y los reintentos. |
+| `UPLOAD_DIR` | Directorio de imágenes, fotos de progreso y PDFs pendientes. Mantén el volumen privado. |
 
-Las rutas protegidas esperan `Authorization: Bearer <token>`.
+La cuenta de ejecución solo tiene permisos de datos. Flyway registra la línea base 1 después de que Django cree el esquema. V2 crea proveedores y preferencias y V3 crea el contador diario. Flyway usa `agronomia_admin`. Spring comprueba estas tablas después de migrar.
 
-Ejemplo:
+Spring mantiene Flyway 11.7.2 (núcleo y módulo MySQL). El aviso de MySQL 8.4 indica que el motor es más reciente que la versión verificada por ese componente. V2 y V3 se aplicaron correctamente en MySQL 8.4 y Spring verificó las tablas al arrancar. Esa comprobación cubre las migraciones actuales. Prueba cada nueva migración en MySQL 8.4 antes de desplegarla.
 
-```powershell
-curl.exe -s http://127.0.0.1:8081/api/admin/health
+## Rutas y seguridad
 
-curl.exe -s -X POST http://127.0.0.1:8081/api/admin/auth/login `
-  -H "Content-Type: application/json" `
-  -d '{\"username\":\"admin\",\"password\":\"Admin12345\"}'
-```
+La API conserva registro y login, `images.php`, `identify`, `confirm`, `plants` y portadas, `chat` e historial con fotos, `schedule` e importaciones y cuidados. Las rutas privadas requieren Bearer. La carga exige JPEG/PNG y usuario activo. Los intentos de login se limitan por cuenta e IP en cada proceso. Para un despliegue de varias instancias, aplica un límite compartido en el perímetro. `GET /agronomia-api/api/health` verifica la base sin usar cuota.
 
-## Seguridad
+Ejecuta `.\mvnw.cmd -o test` con la caché de Maven disponible para las pruebas locales de imágenes, filtros, aislamiento de cuentas y proveedores simulados. La prueba en vivo queda desactivada por defecto.
 
-- Las contraseñas se validan con el mismo formato de Django
-  (`pbkdf2_sha256$iteraciones$salt$hash`): no se duplican usuarios ni se cambia
-  el almacenamiento.
-- El token va firmado con HMAC-SHA256 y caduca; no se guarda en base de datos.
-- No hay permisos de escritura sobre plantas ni chat: el panel solo lee esos datos.
-- El servicio escucha en loopback por defecto; no lo expongas a la red sin TLS y
-  autenticación.
+## Contrato aditivo de IA y privacidad
+
+Prefijo `/agronomia-api/api` y autenticación Bearer de usuario. Los perfiles y preferencias se devuelven con `Cache-Control: no-store`.
+
+| Ruta | Contrato |
+|---|---|
+| GET `/ai/presets` | Devuelve `presets` con nombre, URL base e identificador del modelo para rellenar el formulario. |
+| GET `/ai/providers` | Devuelve `active_id` y `providers` con estado, capacidades y `key_suffix`. |
+| POST `/ai/providers` | Crea un perfil con `name`, `base_url`, `model`, `api_key` y límites opcionales `context_window`, `max_output_tokens`, `max_concurrency`. |
+| PATCH o DELETE `/ai/providers/{id}` | Edita o quita un perfil propio. Si cambia la URL, se exige introducir la clave para ese destino. |
+| POST `/ai/providers/{id}/test` | Prueba el modelo con datos sintéticos y devuelve un perfil actualizado. |
+| PUT `/ai/selection` | Recibe `provider_id` y `consent`. El valor nulo vuelve al sistema. |
+| GET `/ai/capabilities` | Devuelve `provider_id` y `features` con `available` y `reason` por función. |
+| GET o PUT `/preferences` | Lee o guarda `{version: 1, preferences: {...}}`. Se admiten únicamente los tokens de la interfaz. |
+| GET `/plants/{id}` | Devuelve `summary` y la ficha `plant` de una planta propia. |
+| DELETE `/chat?plant_id=…` y `/chats?confirm=true` | Elimina mensajes y fotos con 204. Los archivos se aíslan durante la transacción y se purgan al confirmar. |
+
+El proveedor propio recibe datos solo tras activación con consentimiento. La prueba de visión envía una imagen roja de 16 × 16 y exige la respuesta de color `rojo` o `red`. HTTPS con DNS validado y conexión fijada a las direcciones aprobadas es el modo normal. La cuota diaria del sistema se guarda en MySQL. Los límites de tasa, pruebas de conexión y concurrencia del proveedor propio son por proceso de Spring. Cada cinco minutos se retiran las entradas de horas anteriores sin solicitudes en curso. Para varias instancias, usa un límite compartido si necesitas un tope global.

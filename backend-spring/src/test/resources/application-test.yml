@@ -1,4 +1,11 @@
+USER_TOKEN_SECRET: fixture-unitario-no-usar-en-produccion
+
 spring:
+  flyway:
+    enabled: false
+  jpa:
+    hibernate:
+      ddl-auto: none
   datasource:
     url: jdbc:h2:mem:agronomia-backend-tests;MODE=MySQL;DB_CLOSE_DELAY=-1
     username: sa
