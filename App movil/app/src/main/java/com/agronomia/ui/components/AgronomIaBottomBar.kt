@@ -1,8 +1,24 @@
 package com.agronomia.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Search
@@ -13,18 +29,24 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationItemIconPosition
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
-import androidx.compose.material3.ShortNavigationBarItemDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -188,7 +210,7 @@ private val GardenOutlinedIcon: ImageVector
     }
 private var _gardenOutlinedIcon: ImageVector? = null
 
-/** Destino de nivel superior para la Flexible Navigation Bar de M3 Expressive */
+/** Destino principal de la barra de navegación (5 pestañas originales de Agronom-IA) */
 data class BottomNavItem(
     val title: String,
     val selectedIcon: ImageVector,
@@ -207,12 +229,12 @@ val bottomNavItems = listOf(
         unselectedIcon = ChatBubbleOutlinedIcon
     ),
     BottomNavItem(
-        title = "Jardín",
+        title = "Mi Jardín",
         selectedIcon = GardenFilledIcon,
         unselectedIcon = GardenOutlinedIcon
     ),
     BottomNavItem(
-        title = "Horario",
+        title = "Calendario",
         selectedIcon = Icons.Filled.DateRange,
         unselectedIcon = Icons.Outlined.DateRange
     ),
@@ -224,15 +246,13 @@ val bottomNavItems = listOf(
 )
 
 /**
- * Flexible Navigation Bar oficial de Material 3 Expressive ([ShortNavigationBar]).
- *
- * Especificación M3 Expressive (`navigation.md` + `component-tokens.md`):
- * - Ocupa el 100 % del ancho inferior (`CornerNone`), color `surfaceContainer`, sin sombra.
- * - Ventanas compactas (< 600dp): ítems verticales (`NavigationItemIconPosition.Top`, indicador 56×32dp).
- * - Ventanas medianas (>= 600dp): ítems horizontales (`NavigationItemIconPosition.Start`, indicador 40dp).
- * - Roles de color: contenedor `surfaceContainer`, píldora activa `secondaryContainer`,
- *   ícono activo `onSecondaryContainer`, etiqueta activa `secondary` enfatizada (Bold),
- *   inactivos `onSurfaceVariant` (Outlined + Medium).
+ * Flexible Navigation Bar determinista de Material 3 Expressive (`navigation.md` + `component-tokens.md`):
+ * - Garantiza que los **5 destinos** se repartan en 5 segmentos iguales (`Modifier.weight(1f)`).
+ * - Contenedor 100 % ancho (`CornerNone`), rol `surfaceContainer`, altura mínima `64.dp` + `navigationBarsPadding()`.
+ * - Píldora activa (`56.dp × 32.dp` en vertical, `40.dp` alto en horizontal >= 600dp) en `secondaryContainer`
+ *   que se expande en un solo eje desde el centro con el resorte `fastSpatial` (`damping = 0.6f, stiffness = 800f`).
+ * - Ícono activo relleno (`onSecondaryContainer`, `24.dp`), etiqueta activa enfatizada (`secondary`),
+ *   inactivos delineados (`onSurfaceVariant`).
  */
 @Composable
 fun AgronomIaBottomBar(
@@ -241,75 +261,196 @@ fun AgronomIaBottomBar(
     onItemSelected: (Int) -> Unit = {}
 ) {
     val highContrast = LocalAccessibilityState.current.highContrast
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val iconPosition = if (screenWidthDp >= 600) {
-        NavigationItemIconPosition.Start
-    } else {
-        NavigationItemIconPosition.Top
-    }
+    val isHorizontal = LocalConfiguration.current.screenWidthDp >= 600
 
-    val itemColors = if (highContrast) {
-        ShortNavigationBarItemDefaults.colors(
-            selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            selectedTextColor = MaterialTheme.colorScheme.primary,
-            selectedIndicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-            unselectedIconColor = MaterialTheme.colorScheme.onSurface,
-            unselectedTextColor = MaterialTheme.colorScheme.onSurface
-        )
-    } else {
-        ShortNavigationBarItemDefaults.colors(
-            selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            selectedTextColor = MaterialTheme.colorScheme.secondary,
-            selectedIndicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        if (highContrast) {
-            HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.outline)
-        } else {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RectangleShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             HorizontalDivider(
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                thickness = if (highContrast) 2.dp else 1.dp,
+                color = if (highContrast) {
+                    MaterialTheme.colorScheme.outline
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                }
             )
-        }
 
-        ShortNavigationBar(
-            modifier = Modifier.fillMaxWidth(),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-        ) {
-            bottomNavItems.forEachIndexed { index, item ->
-                val isSelected = selectedIndex == index
-                ShortNavigationBarItem(
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .defaultMinSize(minHeight = 64.dp)
+                    .selectableGroup()
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                bottomNavItems.forEachIndexed { index, item ->
+                    val isSelected = selectedIndex == index
+                    NavigationDestinationItem(
+                        item = item,
+                        isSelected = isSelected,
+                        isHorizontal = isHorizontal,
+                        highContrast = highContrast,
+                        onClick = { onItemSelected(index) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavigationDestinationItem(
+    item: BottomNavItem,
+    isSelected: Boolean,
+    isHorizontal: Boolean,
+    highContrast: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val motion = AgronomIaTheme.motionScheme
+
+    val indicatorWidth by animateDpAsState(
+        targetValue = if (isSelected) 56.dp else 0.dp,
+        animationSpec = motion.fastSpatial(),
+        label = "NavIndicatorWidth"
+    )
+    val indicatorAlpha by animateFloatAsState(
+        targetValue = if (isSelected) 1f else 0f,
+        animationSpec = motion.fastEffects(),
+        label = "NavIndicatorAlpha"
+    )
+
+    val activeIconColor = MaterialTheme.colorScheme.onSecondaryContainer
+    val activeLabelColor = if (highContrast) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.secondary
+    }
+    val inactiveColor = if (highContrast) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    val iconTint by animateColorAsState(
+        targetValue = if (isSelected) activeIconColor else inactiveColor,
+        animationSpec = motion.fastEffects(),
+        label = "NavIconTint"
+    )
+    val labelColor by animateColorAsState(
+        targetValue = if (isSelected) activeLabelColor else inactiveColor,
+        animationSpec = motion.fastEffects(),
+        label = "NavLabelColor"
+    )
+
+    if (isHorizontal) {
+        Box(
+            modifier = modifier
+                .clip(CircleShape)
+                .selectable(
                     selected = isSelected,
-                    onClick = { onItemSelected(index) },
-                    iconPosition = iconPosition,
-                    colors = itemColors,
-                    icon = {
-                        Icon(
-                            imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
-                            contentDescription = item.title,
-                            modifier = Modifier.size(24.dp)
-                        )
+                    interactionSource = interactionSource,
+                    indication = ripple(bounded = true),
+                    role = Role.Tab,
+                    onClick = onClick
+                )
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(
+                modifier = Modifier
+                    .height(40.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (isSelected) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            Color.Transparent
+                        }
+                    )
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(24.dp)
+                )
+                Text(
+                    text = item.title,
+                    style = if (isSelected) {
+                        AgronomIaTheme.emphasizedTypography.labelMedium
+                    } else {
+                        MaterialTheme.typography.labelMedium
                     },
-                    label = {
-                        Text(
-                            text = item.title,
-                            style = if (isSelected) {
-                                AgronomIaTheme.emphasizedTypography.labelMedium
-                            } else {
-                                MaterialTheme.typography.labelMedium
-                            },
-                            maxLines = 1,
-                            overflow = TextOverflow.Visible,
-                            softWrap = false
-                        )
-                    }
+                    color = if (isSelected) activeIconColor else labelColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+    } else {
+        Column(
+            modifier = modifier
+                .clip(CircleShape)
+                .selectable(
+                    selected = isSelected,
+                    interactionSource = interactionSource,
+                    indication = ripple(bounded = false),
+                    role = Role.Tab,
+                    onClick = onClick
+                )
+                .padding(vertical = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(56.dp)
+                    .height(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (indicatorAlpha > 0.01f) {
+                    Box(
+                        modifier = Modifier
+                            .width(indicatorWidth)
+                            .height(32.dp)
+                            .alpha(indicatorAlpha)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.secondaryContainer)
+                    )
+                }
+                Icon(
+                    imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            Text(
+                text = item.title,
+                style = if (isSelected) {
+                    AgronomIaTheme.emphasizedTypography.labelSmall
+                } else {
+                    MaterialTheme.typography.labelSmall
+                },
+                color = labelColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

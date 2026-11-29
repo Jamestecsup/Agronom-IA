@@ -48,8 +48,8 @@ sealed class Screen(val route: String, val label: String, val icon: ImageVector)
     data object Capture : Screen("capture", "Escáner", Icons.Filled.Search)
     data object Result : Screen("result", "Resultado", Icons.Filled.Home)
     data object Chat : Screen("chat", "Chat", Icons.Filled.Send)
-    data object Garden : Screen("garden", "Jardín", Icons.Filled.Home)
-    data object Calendar : Screen("calendar", "Horario", Icons.Filled.DateRange)
+    data object Garden : Screen("garden", "Mi Jardín", Icons.Filled.Home)
+    data object Calendar : Screen("calendar", "Calendario", Icons.Filled.DateRange)
     data object Settings : Screen("settings", "Ajustes", Icons.Filled.Settings)
 }
 
