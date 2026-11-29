@@ -24,15 +24,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -40,27 +39,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.agronomia.ui.components.AgronomIaTopBar
 import com.agronomia.ui.auth.AccountSettingsScreen
+import com.agronomia.ui.components.AgronomIaTopBar
 import com.agronomia.ui.theme.AccessibilityPreferences
+import com.agronomia.ui.theme.AgronomIaTheme
+import com.agronomia.ui.theme.ExpressiveCorners
 import com.agronomia.ui.theme.FontScaleMode
 import com.agronomia.ui.theme.LocalAccessibilityState
 
 /**
- * Pantalla de Ajustes de Accesibilidad de Agronom-IA.
- *
- * Controles incluidos:
- * 1. Selector de modo de tamaño de fuente: Pequeño, Mediano o Grande sin alterar la estructura visual.
- * 2. Modo de Alto Contraste (estilo Canvas de Tecsup): transforma completamente la paleta de colores
- *    de todos los textos, contenedores, bordes y botones de la aplicación.
+ * Pantalla de Ajustes M3 Expressive:
+ * - Grupos contenidos en `surfaceContainerLow` (`28dp`) con redondez óptica en selectores anidados (`12dp`).
+ * - Usa exclusivamente roles semánticos de `MaterialTheme.colorScheme` (compatibles con Claro, Oscuro y Alto Contraste).
  */
 @Composable
 fun SettingsScreen(
@@ -70,11 +66,17 @@ fun SettingsScreen(
     val accessibilityState = LocalAccessibilityState.current
     val highContrast = accessibilityState.highContrast
     val currentFontMode = accessibilityState.fontScaleMode
+    val scrollState = rememberScrollState()
 
     Scaffold(
         topBar = {
-            AgronomIaTopBar()
+            AgronomIaTopBar(
+                title = "Ajustes",
+                subtitle = "Accesibilidad y cuenta · TECSUP",
+                scrolled = scrollState.canScrollBackward
+            )
         },
+        containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         modifier = modifier
     ) { innerPadding ->
@@ -82,11 +84,11 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Cabecera de la sección
+            // Cabecera de sección Accesibilidad
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -95,40 +97,44 @@ fun SettingsScreen(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (highContrast) Color(0xFF002855)
-                            else MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                        )
+                        .clip(RoundedCornerShape(ExpressiveCorners.Medium))
+                        .background(MaterialTheme.colorScheme.primaryContainer)
                         .then(
-                            if (highContrast) Modifier.border(2.dp, Color.Black, CircleShape)
-                            else Modifier
+                            if (highContrast) {
+                                Modifier.border(
+                                    2.dp,
+                                    MaterialTheme.colorScheme.outline,
+                                    RoundedCornerShape(ExpressiveCorners.Medium)
+                                )
+                            } else {
+                                Modifier
+                            }
                         ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Settings,
                         contentDescription = null,
-                        tint = if (highContrast) Color(0xFFFFEA00) else MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(24.dp)
                     )
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Accesibilidad y Visualización",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground
+                        text = "Accesibilidad y visualización",
+                        style = AgronomIaTheme.emphasizedTypography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Configura el tamaño de texto y el contraste visual de la interfaz.",
+                        text = "Ajusta la escala tipográfica y el contraste visual en toda la app.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            // 1. Control de Tamaño de Fuente (Pequeño, Mediano, Grande)
+            // 1. Selector de Tamaño de Fuente (Pequeño | Mediano | Grande)
             FontScaleCard(
                 currentMode = currentFontMode,
                 highContrast = highContrast,
@@ -137,7 +143,7 @@ fun SettingsScreen(
                 }
             )
 
-            // 2. Control de Modo de Alto Contraste (Estilo Canvas Tecsup)
+            // 2. Interruptor de Modo de Alto Contraste (WCAG AAA)
             HighContrastCard(
                 enabled = highContrast,
                 onToggle = { enabled ->
@@ -145,23 +151,16 @@ fun SettingsScreen(
                 }
             )
 
-            // Botón para restaurar valores por defecto
+            // Acción secundaria para restablecer preferencias visuales
             OutlinedButton(
                 onClick = { AccessibilityPreferences.resetDefaults(context) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp),
                 border = BorderStroke(
                     width = if (highContrast) 2.dp else 1.dp,
-                    color = if (highContrast) Color(0xFF000000) else MaterialTheme.colorScheme.outline
-                ),
-                colors = if (highContrast) {
-                    ButtonDefaults.outlinedButtonColors(
-                        containerColor = Color(0xFFE4ECF7),
-                        contentColor = Color(0xFF000000)
-                    )
-                } else {
-                    ButtonDefaults.outlinedButtonColors()
-                }
+                    color = MaterialTheme.colorScheme.outline
+                )
             ) {
                 Icon(
                     imageVector = Icons.Filled.Refresh,
@@ -170,12 +169,21 @@ fun SettingsScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Restablecer ajustes predeterminados",
-                    fontWeight = if (highContrast) FontWeight.ExtraBold else FontWeight.Medium
+                    text = "Restablecer ajustes visuales",
+                    style = AgronomIaTheme.emphasizedTypography.labelLarge
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            HorizontalDivider(
+                thickness = if (highContrast) 2.dp else 1.dp,
+                color = if (highContrast) {
+                    MaterialTheme.colorScheme.outline
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                }
+            )
+
+            // 3. Bloque de Cuenta y cierre de sesión
             AccountSettingsScreen()
         }
     }
@@ -187,18 +195,29 @@ private fun FontScaleCard(
     highContrast: Boolean,
     onSelectMode: (FontScaleMode) -> Unit
 ) {
-    OutlinedCard(
+    val outerRadius = ExpressiveCorners.ExtraLarge // 28dp
+    val outerPadding = 16.dp
+    val nestedRadius = ExpressiveCorners.nestedRadius(outerRadius, outerPadding) // 12dp
+
+    Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.outlinedCardColors(
-            containerColor = if (highContrast) Color(0xFFFFFFFF) else MaterialTheme.colorScheme.surface
+        shape = RoundedCornerShape(outerRadius),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         border = BorderStroke(
             width = if (highContrast) 2.dp else 1.dp,
-            color = if (highContrast) Color(0xFF000000) else MaterialTheme.colorScheme.outlineVariant
+            color = if (highContrast) {
+                MaterialTheme.colorScheme.outline
+            } else {
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            }
         )
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier.padding(outerPadding),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -206,78 +225,69 @@ private fun FontScaleCard(
             ) {
                 Text(
                     text = "Tamaño de fuente",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AgronomIaTheme.emphasizedTypography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(
-                            if (highContrast) Color(0xFF002855)
-                            else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                        )
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Text(
                         text = currentMode.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (highContrast) Color(0xFFFFEA00) else MaterialTheme.colorScheme.primary
+                        style = AgronomIaTheme.emphasizedTypography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Ajusta la escala tipográfica en todas las pantallas manteniendo intacta la estructura visual.",
+                text = "Escala el texto en todas las pantallas manteniendo intactas las medidas estructurales.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Selector de 3 opciones: Pequeño | Mediano | Grande
+            // Grupo conectado de 3 opciones opuestas (Pequeño | Mediano | Grande)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 FontScaleMode.entries.forEach { mode ->
                     val selected = mode == currentMode
-                    val containerBg = when {
-                        selected && highContrast -> Color(0xFF002855)
-                        selected && !highContrast -> MaterialTheme.colorScheme.primary
-                        !selected && highContrast -> Color(0xFFE4ECF7)
-                        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                    val containerBg = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainer
                     }
-                    val contentColor = when {
-                        selected && highContrast -> Color(0xFFFFFFFF)
-                        selected && !highContrast -> MaterialTheme.colorScheme.onPrimary
-                        !selected && highContrast -> Color(0xFF000000)
-                        else -> MaterialTheme.colorScheme.onSurface
-                    }
-                    val borderStroke = when {
-                        highContrast -> BorderStroke(2.dp, Color(0xFF000000))
-                        selected -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-                        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                    val contentColor = if (selected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
                     }
 
-                    OutlinedCard(
+                    Card(
                         modifier = Modifier
                             .weight(1f)
                             .clickable(role = Role.RadioButton) { onSelectMode(mode) },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.outlinedCardColors(containerColor = containerBg),
-                        border = borderStroke
+                        shape = RoundedCornerShape(nestedRadius),
+                        colors = CardDefaults.cardColors(containerColor = containerBg),
+                        border = BorderStroke(
+                            width = if (highContrast || selected) 2.dp else 1.dp,
+                            color = when {
+                                highContrast -> MaterialTheme.colorScheme.outline
+                                selected -> MaterialTheme.colorScheme.primary
+                                else -> MaterialTheme.colorScheme.outlineVariant
+                            }
+                        )
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 12.dp, horizontal = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            // Muestra visual de "Aa" con tamaño fijo relativo para que no desborde la tarjeta
                             val sampleSp = when (mode) {
                                 FontScaleMode.SMALL -> 13.sp
                                 FontScaleMode.MEDIUM -> 16.sp
@@ -286,14 +296,16 @@ private fun FontScaleCard(
                             Text(
                                 text = "Aa",
                                 fontSize = sampleSp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (selected && highContrast) Color(0xFFFFEA00) else contentColor
+                                fontWeight = FontWeight.Bold,
+                                color = contentColor
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = mode.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (selected || highContrast) FontWeight.Bold else FontWeight.Medium,
+                                style = if (selected) {
+                                    AgronomIaTheme.emphasizedTypography.labelMedium
+                                } else {
+                                    MaterialTheme.typography.labelMedium
+                                },
                                 color = contentColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -303,7 +315,6 @@ private fun FontScaleCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = currentMode.description,
                 style = MaterialTheme.typography.bodySmall,
@@ -318,34 +329,45 @@ private fun HighContrastCard(
     enabled: Boolean,
     onToggle: (Boolean) -> Unit
 ) {
-    OutlinedCard(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Switch) { onToggle(!enabled) },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.outlinedCardColors(
-            containerColor = if (enabled) Color(0xFFE4ECF7) else MaterialTheme.colorScheme.surface
+        shape = RoundedCornerShape(ExpressiveCorners.ExtraLarge),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         border = BorderStroke(
             width = if (enabled) 2.dp else 1.dp,
-            color = if (enabled) Color(0xFF000000) else MaterialTheme.colorScheme.outlineVariant
+            color = if (enabled) {
+                MaterialTheme.colorScheme.outline
+            } else {
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            }
         )
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     Text(
                         text = "Modo de alto contraste",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = AgronomIaTheme.emphasizedTypography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Cambia completamente la paleta de colores de textos, bordes y botones (estilo Canvas Tecsup).",
+                        text = "Activa una paleta WCAG AAA de máxima nitidez inspirada en Canvas Tecsup.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -359,29 +381,30 @@ private fun HighContrastCard(
                             Icon(
                                 imageVector = Icons.Filled.Check,
                                 contentDescription = null,
-                                modifier = Modifier.size(SwitchDefaults.IconSize),
-                                tint = Color(0xFF002855)
+                                modifier = Modifier.size(SwitchDefaults.IconSize)
                             )
                         }
-                    } else null,
-                    colors = if (enabled) {
-                        SwitchDefaults.colors(
-                            checkedThumbColor = Color(0xFFFFEA00),
-                            checkedTrackColor = Color(0xFF002855),
-                            checkedBorderColor = Color(0xFF000000)
-                        )
                     } else {
-                        SwitchDefaults.colors()
-                    }
+                        null
+                    },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                        checkedTrackColor = MaterialTheme.colorScheme.primary,
+                        checkedIconColor = MaterialTheme.colorScheme.primary,
+                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        uncheckedBorderColor = MaterialTheme.colorScheme.outline
+                    )
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
             HorizontalDivider(
-                thickness = if (enabled) 1.5.dp else 1.dp,
-                color = if (enabled) Color(0xFF000000) else MaterialTheme.colorScheme.outlineVariant
+                thickness = if (enabled) 2.dp else 1.dp,
+                color = if (enabled) {
+                    MaterialTheme.colorScheme.outline
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                }
             )
-            Spacer(modifier = Modifier.height(10.dp))
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -389,25 +412,20 @@ private fun HighContrastCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(12.dp)
+                        .size(10.dp)
                         .clip(CircleShape)
-                        .background(if (enabled) Color(0xFF002855) else Color(0xFF2E7D32))
-                        .then(
-                            if (enabled) Modifier.border(1.5.dp, Color.Black, CircleShape)
-                            else Modifier
-                        )
+                        .background(MaterialTheme.colorScheme.primary)
                 )
                 Text(
                     text = if (enabled) {
-                        "Paleta activa: Alto Contraste Canvas Tecsup (Azul Marino / Negro / Amarillo)"
+                        "Paleta activa: Alto Contraste Canvas Tecsup (WCAG AAA)"
                     } else {
-                        "Paleta activa: Estándar Botánica Agronom-IA (Verde Natural)"
+                        "Paleta activa: Botánica M3 Expressive (Claro / Oscuro)"
                     },
-                    style = MaterialTheme.typography.labelMedium,
+                    style = AgronomIaTheme.emphasizedTypography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
     }
 }
-
