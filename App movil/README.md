@@ -1,4 +1,4 @@
-# App móvil Agronom-IA
+    # App móvil Agronom-IA
 
 Este directorio contiene el proyecto Android independiente en Kotlin y Jetpack
 Compose, junto con sus archivos Gradle y la configuración local del SDK.
