@@ -1,25 +1,18 @@
 # Progreso
 ## Estado actual
-- Rama: `feature/ia-modelos-y-web`.
-- Último commit al redactar: `3725b3c Ajusta cuota de IA y amplía las pruebas y los acentos web`.
+- Rama: `israel` (sincronizada con `origin/main` en `7460543`).
+- Fase 1 móvil M3 Expressive completada: paleta HCT botánica (claro/oscuro/alto contraste), tipografía base + enfatizada, escala de 10 radios (`ExpressiveCorners`), física de resortes (`ExpressiveMotion`), `AgronomIaTopBar` (`AppBarSmall` 64dp) y `ShortNavigationBar` oficial sin tintes morados.
 ## Hecho
-- Spring sirve la API de usuario y Django la de administración.
-- Flyway aplicó V2 y V3 en MySQL 8.4 descartable.
-- Spring incorpora proveedores propios, consentimiento, cifrado y prueba de capacidades.
-- Web-user usa rutas, caché en memoria, jardín desde Spring y escáner que convierte WebP a JPEG.
-- La cuota del sistema es de 25 intentos por usuario y día UTC.
-- La última verificación sin red aprobó 52 pruebas de Spring, cuatro de Django y cinco de web-user, además de las compilaciones registradas.
+- Spring sirve la API de usuario y Django la de administración sobre MySQL 8.4 (`agronomia`).
+- `App movil` compila `assembleDebug` y aprueba `testDebugUnitTest` tras Fase 1 de rediseño M3 Expressive.
 ## Siguiente paso
-por definir por el usuario
+- Fase 2 del rediseño móvil M3 Expressive: `CaptureScreen`, `ResultScreen` y `GardenScreen`.
 ## Decisiones vigentes
-- Spring y Django comparten MySQL 8.4 y cuentas; no hay puente HTTP entre backends.
-- Django conserva `auth_*` y `django_*`; los cambios futuros del dominio van en Flyway y se reflejan en Django.
-- Los proveedores propios usan claves cifradas, validación de destino y consentimiento; la cuota y los límites por proceso figuran en el historial.
-- Las pruebas usan dobles y no hacen llamadas externas sin autorización.
+- Spring y Django comparten MySQL 8.4 y cuentas; cambios de dominio van en Flyway.
+- En Compose `material3:1.4.0`, `ShortNavigationBar` es API pública; los resortes exactos de `ExpressiveMotionTokens` v0_14_0 se exponen en `Motion.kt` porque `MotionScheme` sigue marcado `internal`.
+- Se conservan intactos el modo Alto Contraste (WCAG AAA) y el escalado de fuente de `AccessibilityPreferences`.
 ## Pendientes y riesgos
-- Incorporar el WOFF2 latino y la licencia OFL desde una fuente verificable.
-- Instalar y ejecutar Vitest, Testing Library, jest-axe y ESLint; validar WCAG con axe y actualizar la auditoría npm.
-- La advertencia de Flyway 11.7.2 sobre MySQL 8.4 persiste; V2 y V3 se probaron en MySQL 8.4.
-- La base de la demo no se migró; los contadores y límites en memoria son por proceso.
+- Migrar pantallas internas en Fases 2–4 (`Capture`, `Result`, `Garden`, `Chat`, `Calendar`, `Login`, `Settings`) para retirar colores hexadecimales locales restantes.
+- La advertencia de Flyway 11.7.2 sobre MySQL 8.4 persiste sin afectar V1–V3.
 ## Cómo retomar
-Leer `AGENTS.md`, ejecutar `git status --short` y `git log -3 --oneline`, y tomar la tarea del prompt. [HISTORIAL.md](HISTORIAL.md) (no leer salvo que haga falta).
+Leer `AGENTS.md`, ejecutar `git status --short` y `git log -3 --oneline`, y continuar la fase indicada. [HISTORIAL.md](HISTORIAL.md).
