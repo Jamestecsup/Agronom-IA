@@ -1,8 +1,15 @@
 package com.agronomia.ui.chat
 
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,13 +35,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,14 +55,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import android.net.Uri
 import com.agronomia.data.remote.IdentifiedPlantDto
 import com.agronomia.ui.components.AgronomIaTopBar
 import com.agronomia.ui.components.BackendImage
+import com.agronomia.ui.components.EcoLeafIcon
 import com.agronomia.ui.components.MarkdownText
+import com.agronomia.ui.theme.AgronomIaTheme
+import com.agronomia.ui.theme.ExpressiveCorners
+import com.agronomia.ui.theme.ExpressiveCorners.nestedRadius
+import com.agronomia.ui.theme.LocalAccessibilityState
 
 /** Conversaciones persistentes organizadas por planta, con fotos para documentar su progreso. */
 @Composable
@@ -62,6 +77,7 @@ fun ChatScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
+    val highContrast = LocalAccessibilityState.current.highContrast
     var draft by remember { mutableStateOf("") }
     var selectedPhoto by remember { mutableStateOf<Uri?>(null) }
     val selectedPlant = state.plants.firstOrNull { it.id == state.selectedPlantId }
@@ -76,61 +92,57 @@ fun ChatScreen(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        AgronomIaTopBar()
-        Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
-            Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Tu espacio botánico", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text(
-                            text = selectedPlant?.let { "Conversación sobre ${it.commonName.ifBlank { it.scientificName }}" }
-                                ?: "Elige una planta para continuar",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Box(
-                        modifier = Modifier.size(42.dp).clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("✿", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
-                    }
-                }
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+    ) {
+        AgronomIaTopBar(
+            title = "Espacio botánico",
+            subtitle = selectedPlant?.let {
+                "Conversación · ${it.commonName.ifBlank { it.scientificName }}"
+            } ?: "Elige una planta para continuar"
+        )
 
-                Spacer(Modifier.height(14.dp))
+        // Franja compacta de selección de plantas (M3 Expressive surfaceContainerLow)
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
-                    "MIS PLANTAS",
-                    modifier = Modifier.padding(horizontal = 18.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold
+                    text = "MIS PLANTAS",
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    style = AgronomIaTheme.emphasizedTypography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(Modifier.height(8.dp))
                 when {
                     state.loadingPlants && state.plants.isEmpty() -> Text(
-                        "Cargando tus plantas…",
-                        modifier = Modifier.padding(horizontal = 18.dp),
-                        style = MaterialTheme.typography.bodyMedium
+                        text = "Cargando tus plantas…",
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     state.plants.isEmpty() -> Text(
-                        "Identifica una planta en el Escáner para iniciar su conversación.",
-                        modifier = Modifier.padding(horizontal = 18.dp),
+                        text = "Identifica una planta en el Escáner para iniciar su conversación.",
+                        modifier = Modifier.padding(horizontal = 16.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     else -> LazyRow(
                         contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(state.plants, key = { it.id }) { plant ->
                             PlantChatChoice(
                                 plant = plant,
                                 selected = plant.id == state.selectedPlantId,
+                                highContrast = highContrast,
                                 onClick = {
                                     selectedPhoto = null
                                     viewModel.selectPlant(plant.id)
@@ -141,63 +153,162 @@ fun ChatScreen(
                 }
             }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
 
+        // Hilo de conversación
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (state.loadingHistory) item { Text("Abriendo conversación…", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            else if (state.messages.isEmpty()) item { WelcomeMessage(selectedPlant) }
-            items(state.messages, key = { it.id }) { message -> ChatBubble(message) }
-            if (state.busy) item { TypingIndicator() }
+            if (state.loadingHistory) {
+                item {
+                    Text(
+                        text = "Abriendo conversación…",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else if (state.messages.isEmpty()) {
+                item { WelcomeMessage(selectedPlant, highContrast = highContrast) }
+            }
+            items(state.messages, key = { it.id }) { message ->
+                ChatBubble(message = message, highContrast = highContrast)
+            }
+            if (state.busy) {
+                item { TypingIndicator() }
+            }
             state.error?.let { problem ->
-                item { Text(problem, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(ExpressiveCorners.Large),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = problem,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                        )
+                    }
+                }
             }
         }
 
-        Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp) {
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        // Dock inferior de composición (M3 Expressive surfaceContainer)
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            border = if (highContrast) BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline) else null
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 selectedPhoto?.let { uri ->
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
-                        BackendImage(
-                            imageRef = uri.toString(),
-                            contentDescription = "Foto de progreso seleccionada",
-                            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp))
-                        )
-                        Text("Foto lista para compartir", modifier = Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodySmall)
-                        IconButton(onClick = { selectedPhoto = null }) {
-                            Icon(Icons.Filled.Close, contentDescription = "Quitar foto")
+                    Surface(
+                        shape = RoundedCornerShape(ExpressiveCorners.Large),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(8.dp)
+                        ) {
+                            BackendImage(
+                                imageRef = uri.toString(),
+                                contentDescription = "Foto de progreso seleccionada",
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(RoundedCornerShape(nestedRadius(ExpressiveCorners.Large, 8.dp)))
+                            )
+                            Text(
+                                text = "Foto lista para compartir",
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(start = 12.dp),
+                                style = AgronomIaTheme.emphasizedTypography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            IconButton(onClick = { selectedPhoto = null }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Quitar foto",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
-                Row(verticalAlignment = Alignment.Bottom) {
-                    IconButton(
+
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilledTonalIconButton(
                         enabled = selectedPlant != null && !state.busy,
-                        onClick = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                        onClick = {
+                            imagePicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        modifier = Modifier.size(48.dp),
+                        shape = CircleShape,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = "Adjuntar foto de progreso", tint = MaterialTheme.colorScheme.primary)
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = "Adjuntar foto de progreso"
+                        )
                     }
+
                     OutlinedTextField(
                         value = draft,
                         onValueChange = { draft = it },
                         modifier = Modifier.weight(1f),
-                        placeholder = { Text(if (selectedPlant == null) "Elige una planta…" else "Pregunta o comparte su progreso…") },
+                        placeholder = {
+                            Text(
+                                if (selectedPlant == null) "Elige una planta…"
+                                else "Pregunta o comparte su progreso…"
+                            )
+                        },
                         enabled = selectedPlant != null && !state.loadingHistory && !state.busy,
                         maxLines = 4,
-                        shape = RoundedCornerShape(22.dp)
+                        shape = RoundedCornerShape(ExpressiveCorners.ExtraLarge),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        )
                     )
-                    Spacer(Modifier.width(8.dp))
+
                     FilledIconButton(
                         enabled = selectedPlant != null && !state.busy && (draft.isNotBlank() || selectedPhoto != null),
                         onClick = {
                             viewModel.send(draft, selectedPhoto)
                             draft = ""
                             selectedPhoto = null
-                        }
+                        },
+                        modifier = Modifier.size(48.dp),
+                        shape = CircleShape,
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar")
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Send,
+                            contentDescription = "Enviar"
+                        )
                     }
                 }
             }
@@ -206,71 +317,219 @@ fun ChatScreen(
 }
 
 @Composable
-private fun PlantChatChoice(plant: IdentifiedPlantDto, selected: Boolean, onClick: () -> Unit) {
-    Card(
+private fun PlantChatChoice(
+    plant: IdentifiedPlantDto,
+    selected: Boolean,
+    highContrast: Boolean,
+    onClick: () -> Unit
+) {
+    val outerCorner = ExpressiveCorners.LargeIncreased // 20dp
+    val innerCorner = nestedRadius(outerCorner, 8.dp) // 12dp optical roundness
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLowest
+        },
+        animationSpec = AgronomIaTheme.motionScheme.fastEffects(),
+        label = "PlantChoiceBg"
+    )
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+
+    Surface(
         onClick = onClick,
-        modifier = Modifier.width(164.dp),
-        shape = RoundedCornerShape(18.dp),
-        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 4.dp else 1.dp)
+        shape = RoundedCornerShape(outerCorner),
+        color = containerColor,
+        border = when {
+            selected -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+            highContrast -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline)
+            else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+        },
+        modifier = Modifier.width(196.dp)
     ) {
-        Column {
+        Row(
+            modifier = Modifier.padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             if (plant.imageUrl.isNotBlank()) {
                 BackendImage(
                     imageRef = plant.imageUrl,
                     contentDescription = "Foto de ${plant.commonName.ifBlank { plant.scientificName }}",
-                    modifier = Modifier.fillMaxWidth().height(96.dp)
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(innerCorner))
                 )
             } else {
                 Box(
-                    Modifier.fillMaxWidth().height(96.dp).background(MaterialTheme.colorScheme.secondaryContainer),
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(innerCorner))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
-                ) { Text("✿", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary) }
+                ) {
+                    Icon(
+                        imageVector = EcoLeafIcon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
             }
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                Text(plant.commonName.ifBlank { plant.scientificName }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(plant.scientificName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = plant.commonName.ifBlank { plant.scientificName },
+                    style = AgronomIaTheme.emphasizedTypography.titleSmall,
+                    color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = plant.scientificName,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (selected) {
+                        contentColor.copy(alpha = 0.8f)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
 }
 
 @Composable
-private fun WelcomeMessage(plant: IdentifiedPlantDto?) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 36.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+private fun WelcomeMessage(
+    plant: IdentifiedPlantDto?,
+    highContrast: Boolean
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 20.dp),
+        shape = RoundedCornerShape(ExpressiveCorners.ExtraLarge),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = if (highContrast) BorderStroke(2.dp, MaterialTheme.colorScheme.outline) else null
     ) {
-        Text(if (plant == null) "Tu jardín empieza aquí" else "¿Cómo va ${plant.commonName.ifBlank { plant.scientificName }}?", style = MaterialTheme.typography.headlineSmall)
-        Text(
-            if (plant == null) "Selecciona una planta identificada o usa el Escáner para agregar una nueva."
-            else "Pregunta sobre sus cuidados o adjunta una foto para registrar su progreso.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                modifier = Modifier.size(56.dp),
+                shape = RoundedCornerShape(
+                    topStart = ExpressiveCorners.LargeIncreased,
+                    topEnd = ExpressiveCorners.Small,
+                    bottomEnd = ExpressiveCorners.LargeIncreased,
+                    bottomStart = ExpressiveCorners.LargeIncreased
+                ),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = EcoLeafIcon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+            Text(
+                text = if (plant == null) {
+                    "Tu jardín empieza aquí"
+                } else {
+                    "¿Cómo va ${plant.commonName.ifBlank { plant.scientificName }}?"
+                },
+                style = AgronomIaTheme.emphasizedTypography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = if (plant == null) {
+                    "Selecciona una planta identificada arriba o usa el Escáner para agregar una nueva."
+                } else {
+                    "Pregunta sobre riego, luz, plagas o adjunta una foto para registrar su progreso."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
 @Composable
-private fun ChatBubble(message: ChatMessageUi) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = if (message.isUser) Arrangement.End else Arrangement.Start) {
-        Column(
-            modifier = Modifier.widthIn(max = 320.dp).clip(
-                RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = if (message.isUser) 18.dp else 4.dp, bottomEnd = if (message.isUser) 4.dp else 18.dp)
-            ).background(if (message.isUser) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+private fun ChatBubble(
+    message: ChatMessageUi,
+    highContrast: Boolean
+) {
+    val outerRadius = ExpressiveCorners.LargeIncreased // 20dp
+    val tailRadius = ExpressiveCorners.ExtraSmall // 4dp
+    val bubbleShape = RoundedCornerShape(
+        topStart = outerRadius,
+        topEnd = outerRadius,
+        bottomStart = if (message.isUser) outerRadius else tailRadius,
+        bottomEnd = if (message.isUser) tailRadius else outerRadius
+    )
+    val bubbleColor = if (message.isUser) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+    val textColor = if (message.isUser) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (message.isUser) Arrangement.End else Arrangement.Start
+    ) {
+        Surface(
+            modifier = Modifier.widthIn(max = 320.dp),
+            shape = bubbleShape,
+            color = bubbleColor,
+            border = if (highContrast) BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline) else null
         ) {
-            message.imageRef?.let { ref ->
-                BackendImage(ref, "Foto compartida en la conversación", Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(12.dp)))
-            }
-            if (message.text.isNotBlank()) {
-                if (message.isUser) Text(message.text, color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.bodyMedium)
-                else MarkdownText(message.text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                message.imageRef?.let { ref ->
+                    BackendImage(
+                        imageRef = ref,
+                        contentDescription = "Foto compartida en la conversación",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(190.dp)
+                            .clip(RoundedCornerShape(nestedRadius(outerRadius, 8.dp)))
+                    )
+                }
+                if (message.text.isNotBlank()) {
+                    if (message.isUser) {
+                        Text(
+                            text = message.text,
+                            color = textColor,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    } else {
+                        MarkdownText(
+                            text = message.text,
+                            color = textColor,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
             }
         }
     }
@@ -278,7 +537,62 @@ private fun ChatBubble(message: ChatMessageUi) {
 
 @Composable
 private fun TypingIndicator() {
-    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-        Text("Agronom-IA está pensando…", modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.bodySmall)
+    val transition = rememberInfiniteTransition(label = "TypingPulse")
+    val dot1Alpha by transition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(520), RepeatMode.Reverse),
+        label = "Dot1"
+    )
+    val dot2Alpha by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.35f,
+        animationSpec = infiniteRepeatable(tween(520), RepeatMode.Reverse),
+        label = "Dot2"
+    )
+
+    Surface(
+        shape = RoundedCornerShape(
+            topStart = ExpressiveCorners.LargeIncreased,
+            topEnd = ExpressiveCorners.LargeIncreased,
+            bottomStart = ExpressiveCorners.ExtraSmall,
+            bottomEnd = ExpressiveCorners.LargeIncreased
+        ),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .alpha(dot1Alpha)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary)
+                )
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .alpha(dot2Alpha)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary)
+                )
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .alpha(dot1Alpha)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary)
+                )
+            }
+            Text(
+                text = "Agronom-IA está pensando…",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }

@@ -1,14 +1,14 @@
 # Progreso
 ## Estado actual
-- Rama: `codex/mobile-auth-register` (base `df3f95c`).
-- Iniciar-Agronom-IA.bat arranca base de datos, 2 backends y 2 webs, y repara la ruta de MySQL80 a MySQL 8.4 si quedó en 8.0.
+- Rama: `main` integrada con `israel` (rediseño visual M3 Expressive en 4 fases en Android, sin tocar lógica ni `UserLoginScreen.kt`).
+- `iniciar-Agronom-IA.bat` arranca MySQL 8.4 (reparando ruta `MySQL80` y usuarios), 2 backends y 2 webs; `web-admin` muestra error real en 401 de login.
 ## Hecho
 - Spring sirve la API de usuario y Django la de administración.
 - Flyway aplicó V2 y V3 en MySQL 8.4 descartable.
 - Spring incorpora proveedores propios, consentimiento, cifrado y prueba de capacidades.
 - Web-user usa rutas, caché en memoria, jardín desde Spring y escáner que convierte WebP a JPEG.
-- La cuota del sistema es de 25 intentos por usuario y día UTC.
-- La última verificación sin red aprobó 52 pruebas de Spring, cuatro de Django y cinco de web-user, además de las compilaciones registradas.
+- App móvil rediseñada visualmente con Material 3 Expressive (HCT botánico, alto contraste, resortes físicos, redondez óptica y barra inferior de 5 pestañas).
+- La verificación sin red aprobó las suites de Spring, Django, web-user y pruebas unitarias/compilación de Android.
 ## Siguiente paso
 por definir por el usuario
 ## Decisiones vigentes
