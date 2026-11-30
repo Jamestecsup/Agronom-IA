@@ -25,6 +25,10 @@ interface DjangoApiService {
     @POST("agronomia-api/api/login")
     suspend fun login(@Body credentials: DjangoLoginRequest): DjangoLoginResponse
 
+    /** Crea una cuenta de usuario para la identidad compartida con Django. */
+    @POST("agronomia-api/api/register")
+    suspend fun register(@Body credentials: DjangoRegisterRequest): DjangoRegisterResponse
+
     /** Sube 1 a 5 fotos como `photos[]` y devuelve el `batch_id`. */
     @Multipart
     @POST

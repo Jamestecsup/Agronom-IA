@@ -27,6 +27,21 @@ data class DjangoLoginRequest(
 )
 
 @Serializable
+data class DjangoRegisterRequest(
+    val username: String,
+    val password: String,
+    val email: String? = null
+)
+
+@Serializable
+data class DjangoRegisterResponse(
+    val success: Boolean = false,
+    val username: String = "",
+    val role: String = "user",
+    val error: String? = null
+)
+
+@Serializable
 data class DjangoLoginResponse(
     val success: Boolean = false,
     val username: String = "",

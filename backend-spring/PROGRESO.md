@@ -1,7 +1,7 @@
 # Progreso
 ## Estado actual
-- Rama: `feature/ia-modelos-y-web`.
-- Último commit al redactar: `3725b3c Ajusta cuota de IA y amplía las pruebas y los acentos web`.
+- Rama: `codex/mobile-auth-register` (base `df3f95c`).
+- Android: acceso y registro integrados con la API; el alta inicia sesión automáticamente.
 ## Hecho
 - Spring sirve la API de usuario y Django la de administración.
 - Flyway aplicó V2 y V3 en MySQL 8.4 descartable.
@@ -20,6 +20,6 @@ por definir por el usuario
 - Incorporar el WOFF2 latino y la licencia OFL desde una fuente verificable.
 - Instalar y ejecutar Vitest, Testing Library, jest-axe y ESLint; validar WCAG con axe y actualizar la auditoría npm.
 - La advertencia de Flyway 11.7.2 sobre MySQL 8.4 persiste; V2 y V3 se probaron en MySQL 8.4.
-- La base de la demo no se migró; los contadores y límites en memoria son por proceso.
+- Django 4.2 ya no recibe soporte de seguridad; actualizar antes de exponer la demo. La base local MySQL 8.4 está migrada.
 ## Cómo retomar
 Leer `AGENTS.md`, ejecutar `git status --short` y `git log -3 --oneline`, y tomar la tarea del prompt. [HISTORIAL.md](HISTORIAL.md) (no leer salvo que haga falta).
