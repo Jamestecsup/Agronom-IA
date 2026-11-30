@@ -3,6 +3,14 @@
 title Iniciar Agronom-IA
 chcp 65001 >nul
 cd /d "%~dp0"
+
+net session >nul 2>&1
+if %ERRORLEVEL% neq 0 (
+    echo Solicitando permisos de administrador para iniciar el servicio MySQL Server...
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Start-Process cmd.exe -ArgumentList '/c \"\"%~f0\"\"' -Verb RunAs"
+    exit /b
+)
+
 set "BAT_FILE=%~f0"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "iex ((Get-Content -LiteralPath '%~f0') -join [Environment]::NewLine)"
 if %ERRORLEVEL% neq 0 (
@@ -107,49 +115,41 @@ try {
     Detener-Puerto 8081 "Spring Boot"
     Write-Host "      Puertos 8000 y 8081 liberados." -ForegroundColor Green
 
-    # 2. Base de datos MySQL -----------------------------------------------
-    Write-Host "[2/4] Verificando servicio de base de datos..." -ForegroundColor Cyan
-    if (-not (Puerto-Abierto 3306)) {
-        Write-Host "      MySQL detenido en 3306. Intentando iniciar..." -ForegroundColor Yellow
-        $iniciado = $false
-
-        # A) Intentar con servicio Windows (MySQL80)
-        $servicios = Get-Service | Where-Object { $_.Name -match "^MySQL" -or $_.DisplayName -match "MySQL" }
-        foreach ($srv in $servicios) {
-            try {
-                Start-Service -Name $srv.Name -ErrorAction Stop
-                $iniciado = $true
-                Write-Host "      Iniciado servicio Windows: $($srv.DisplayName)" -ForegroundColor Green
-                break
-            } catch {
-                # Requiere permisos si es servicio protegido
+    # 2. Base de datos MySQL Server ----------------------------------------
+    Write-Host "[2/4] Verificando servicio de base de datos MySQL Server..." -ForegroundColor Cyan
+    $servicioMySQL = Get-Service -Name "MySQL80" -ErrorAction SilentlyContinue
+    if ($servicioMySQL -and $servicioMySQL.Status -ne "Running") {
+        # Si otro proceso ocupa 3306 (por ejemplo XAMPP MariaDB), detenerlo para usar MySQL Server 8
+        $conexiones3306 = Get-NetTCPConnection -LocalPort 3306 -ErrorAction SilentlyContinue
+        if ($conexiones3306) {
+            $pids3306 = $conexiones3306 | Select-Object -ExpandProperty OwningProcess -Unique
+            foreach ($p in $pids3306) {
+                if ($p -gt 0) {
+                    Write-Host "      Liberando puerto 3306 (cerrando proceso previo PID $p)..." -ForegroundColor Yellow
+                    Stop-Process -Id $p -Force -ErrorAction SilentlyContinue
+                }
             }
-        }
-
-        # B) Si no inicio, intentar con XAMPP
-        if (-not $iniciado -and -not (Puerto-Abierto 3306)) {
-            $xamppBat = "C:\xampp\mysql_start.bat"
-            $xamppMysqld = "C:\xampp\mysql\bin\mysqld.exe"
-            if (Test-Path $xamppBat) {
-                Start-Process -FilePath $xamppBat -WindowStyle Hidden
-                Write-Host "      Iniciando MySQL desde XAMPP..." -ForegroundColor Cyan
-            } elseif (Test-Path $xamppMysqld) {
-                Start-Process -FilePath $xamppMysqld -ArgumentList "--defaults-file=C:\xampp\mysql\bin\my.ini", "--standalone" -WindowStyle Hidden
-                Write-Host "      Iniciando mysqld de XAMPP..." -ForegroundColor Cyan
-            }
-        }
-
-        # Esperar a que responda en el puerto 3306
-        for ($i = 0; $i -lt 25; $i++) {
-            if (Puerto-Abierto 3306) { break }
             Start-Sleep -Seconds 1
         }
-
-        if (-not (Puerto-Abierto 3306)) {
-            throw "No se pudo levantar MySQL en el puerto 3306. Inicia tu servicio MySQL o XAMPP manualmente."
+        Write-Host "      Iniciando servicio Windows MySQL80 (MySQL Server)..." -ForegroundColor Yellow
+        try {
+            Start-Service -Name "MySQL80" -ErrorAction Stop
+            Write-Host "      Servicio Windows MySQL80 iniciado." -ForegroundColor Green
+        } catch {
+            Write-Host "      Aviso: $($_.Exception.Message)" -ForegroundColor Yellow
         }
     }
-    Write-Host "      MySQL activo en puerto 3306." -ForegroundColor Green
+
+    # Esperar a que responda en el puerto 3306
+    for ($i = 0; $i -lt 30; $i++) {
+        if (Puerto-Abierto 3306) { break }
+        Start-Sleep -Seconds 1
+    }
+
+    if (-not (Puerto-Abierto 3306)) {
+        throw "No se pudo levantar MySQL Server en el puerto 3306. Inicia el servicio MySQL80 manualmente."
+    }
+    Write-Host "      MySQL Server activo en puerto 3306." -ForegroundColor Green
 
     # 2.1 Verificar si la base de datos existe; si no, crearla y migrar -----
     Write-Host "      Comprobando base de datos 'agronomia'..." -ForegroundColor Gray
@@ -282,12 +282,20 @@ except Exception as e:
         Write-Host "      Compilacion de Spring Boot finalizada." -ForegroundColor Green
     }
 
+    $javaExe = if (Test-Path "C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot\bin\java.exe") {
+        "C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot\bin\java.exe"
+    } elseif ($env:JAVA_HOME -and (Test-Path "$env:JAVA_HOME\bin\java.exe")) {
+        "$env:JAVA_HOME\bin\java.exe"
+    } else {
+        "java"
+    }
+
     $cmdSpring = "Set-Location '$raiz\backend-spring'; " +
                  "Write-Host '=========================================' -ForegroundColor Green; " +
                  "Write-Host ' Spring Boot | Backend de Usuario       ' -ForegroundColor Green; " +
                  "Write-Host ' Escuchando en http://127.0.0.1:8081    ' -ForegroundColor Green; " +
                  "Write-Host '=========================================' -ForegroundColor Green; " +
-                 "java -jar 'target\agronomia-backend-0.1.0-SNAPSHOT.jar'"
+                 "& '$javaExe' -jar 'target\agronomia-backend-0.1.0-SNAPSHOT.jar' '--server.address=127.0.0.1'"
     Iniciar-Ventana $cmdSpring "Spring Boot (8081)"
     Esperar-Puerto 8081 "Spring Boot" 60
     Write-Host "      Spring Boot listo en http://127.0.0.1:8081" -ForegroundColor Green
