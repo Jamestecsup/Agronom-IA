@@ -1,7 +1,7 @@
 # Progreso
 ## Estado actual
 - Rama: `codex/mobile-auth-register` (base `df3f95c`).
-- Android y Spring: añadido preset de Google Gemini (URL y modelo) para proveedores de IA.
+- Android: garantizado preset Google Gemini en Ajustes aun con backend previo.
 ## Hecho
 - Spring sirve la API de usuario y Django la de administración.
 - Flyway aplicó V2 y V3 en MySQL 8.4 descartable.

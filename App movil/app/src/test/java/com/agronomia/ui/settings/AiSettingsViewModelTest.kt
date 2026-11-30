@@ -10,7 +10,7 @@ import retrofit2.Response
 
 class AiSettingsViewModelTest {
 
-    private class FakeDjangoApiService : DjangoApiService {
+    private open class FakeDjangoApiService : DjangoApiService {
         var providersList = mutableListOf(
             AiProviderDto(
                 id = "prov-1",
@@ -120,6 +120,22 @@ class AiSettingsViewModelTest {
         assertEquals("Nemotron Test", state.providers[0].name)
         assertEquals(3, state.presets.size)
         assertEquals("Google Gemini", state.presets[0].name)
+    }
+
+    @Test
+    fun testRemotePresetsWithoutGeminiPrependsGeminiPreset() {
+        val fakeApi = object : FakeDjangoApiService() {
+            override suspend fun aiPresets(): AiPresetsResponse = AiPresetsResponse(
+                presets = listOf(
+                    AiPresetDto(name = "Legacy Model", baseUrl = "https://legacy.ai/api", model = "legacy-model")
+                )
+            )
+        }
+        val viewModel = AiSettingsViewModel(fakeApi, Dispatchers.Unconfined)
+        val state = viewModel.uiState.value
+        assertEquals(2, state.presets.size)
+        assertEquals("Google Gemini", state.presets[0].name)
+        assertEquals("Legacy Model", state.presets[1].name)
     }
 
     @Test

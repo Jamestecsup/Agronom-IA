@@ -76,7 +76,17 @@ class AiSettingsViewModel(
                 } catch (_: Exception) {
                     null
                 }
-                val loadedPresets = presetsResponse?.presets.orEmpty().ifEmpty { DEFAULT_PRESETS }
+                val remotePresets = presetsResponse?.presets.orEmpty()
+                val loadedPresets = if (remotePresets.isEmpty()) {
+                    DEFAULT_PRESETS
+                } else {
+                    val list = remotePresets.toMutableList()
+                    val hasGemini = list.any { it.name.contains("Gemini", ignoreCase = true) }
+                    if (!hasGemini) {
+                        list.add(0, DEFAULT_PRESETS.first { it.name.contains("Gemini", ignoreCase = true) })
+                    }
+                    list
+                }
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     activeId = providersResponse.activeId,
