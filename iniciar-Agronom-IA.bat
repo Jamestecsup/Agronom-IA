@@ -276,7 +276,10 @@ except Exception as e:
         if ($resultado -match "NEED_ROOT_RESET") {
             Write-Host "      Restableciendo clave root y usuarios en MySQL Server..." -ForegroundColor Yellow
             Stop-Service -Name "MySQL80" -Force -ErrorAction SilentlyContinue
-            Start-Sleep -Seconds 1
+            for ($w = 0; $w -lt 20; $w++) {
+                if (-not (Puerto-Abierto 3306)) { break }
+                Start-Sleep -Seconds 1
+            }
 
             $mysqldExe = if (Test-Path "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqld.exe") {
                 "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqld.exe"
@@ -331,17 +334,29 @@ with open(sys.argv[1], "w", encoding="utf-8") as f:
             if (Test-Path $mysqldExe) {
                 $argIni = if (Test-Path $myIni) { "--defaults-file=`"$myIni`"" } else { "" }
                 $proc = Start-Process -FilePath $mysqldExe -ArgumentList "$argIni", "--init-file=`"$tempSql`"", "--console" -PassThru -WindowStyle Hidden
-                Start-Sleep -Seconds 5
-                Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-                Start-Sleep -Seconds 1
+                for ($w = 0; $w -lt 25; $w++) {
+                    if ($proc.HasExited -or (Puerto-Abierto 3306)) { break }
+                    Start-Sleep -Seconds 1
+                }
+                Start-Sleep -Seconds 2
+                if (-not $proc.HasExited) {
+                    Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+                }
+                for ($w = 0; $w -lt 15; $w++) {
+                    if (-not (Puerto-Abierto 3306)) { break }
+                    Start-Sleep -Seconds 1
+                }
             }
             Remove-Item -Path $tempSql -Force -ErrorAction SilentlyContinue
             Start-Service -Name "MySQL80" -ErrorAction SilentlyContinue
-            for ($k = 0; $k -lt 20; $k++) {
+            for ($k = 0; $k -lt 25; $k++) {
                 if (Puerto-Abierto 3306) { break }
                 Start-Sleep -Seconds 1
             }
             $resultado = $dbInitScript | & $pythonDjango -
+            if ($resultado -match "NEED_ROOT_RESET") {
+                throw "No se pudieron restablecer las credenciales de MySQL (requiere ejecutar como administrador)."
+            }
         }
 
         if ($LASTEXITCODE -ne 0) {
