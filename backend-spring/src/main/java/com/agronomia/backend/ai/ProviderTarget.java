@@ -1,6 +1,7 @@
 package com.agronomia.backend.ai;
 
 import com.agronomia.backend.images.ApiException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -18,6 +19,7 @@ final class ProviderTarget {
     private final boolean localDevelopment;
     private final Set<String> allowedHosts;
 
+    @Autowired
     ProviderTarget(@Value("${AI_ALLOW_PRIVATE_HOSTS:false}") boolean localDevelopment,
                    @Value("${AI_ALLOWED_HOSTS:}") String allowedHosts) {
         this.localDevelopment = localDevelopment;
