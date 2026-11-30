@@ -1,7 +1,7 @@
 # Progreso
 ## Estado actual
 - Rama: `codex/mobile-auth-register` (base `df3f95c`).
-- Iniciar-Agronom-IA.bat desactiva QuickEdit para evitar congelamiento.
+- MySQL 8, Django (8000) y Spring (8081) activos via iniciar-Agronom-IA.bat.
 ## Hecho
 - Spring sirve la API de usuario y Django la de administración.
 - Flyway aplicó V2 y V3 en MySQL 8.4 descartable.
