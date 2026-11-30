@@ -113,6 +113,12 @@ fun AppNavigation(
                     onOpenChat = { plantId ->
                         chatViewModel.selectPlant(plantId)
                         navController.navigate(Screen.Chat.route) { launchSingleTop = true }
+                    },
+                    onNavigateToScan = {
+                        navController.navigate(Screen.Capture.route) {
+                            popUpTo(Screen.Capture.route) { inclusive = true }
+                            launchSingleTop = true
+                        }
                     }
                 )
             }

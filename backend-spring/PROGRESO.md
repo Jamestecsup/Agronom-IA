@@ -1,7 +1,7 @@
 # Progreso
 ## Estado actual
 - Rama: `codex/mobile-auth-register` (base `df3f95c`).
-- Android: logo superior unificado arriba de pestañas (Calendario) e integrado en Chat.
+- Android: diseño de 'Mi jardín' rediseñado con cabecera botánica, guía y CTA de escáner.
 ## Hecho
 - Spring sirve la API de usuario y Django la de administración.
 - Flyway aplicó V2 y V3 en MySQL 8.4 descartable.
