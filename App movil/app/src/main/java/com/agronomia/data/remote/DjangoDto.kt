@@ -27,6 +27,21 @@ data class DjangoLoginRequest(
 )
 
 @Serializable
+data class DjangoRegisterRequest(
+    val username: String,
+    val password: String,
+    val email: String? = null
+)
+
+@Serializable
+data class DjangoRegisterResponse(
+    val success: Boolean = false,
+    val username: String = "",
+    val role: String = "user",
+    val error: String? = null
+)
+
+@Serializable
 data class DjangoLoginResponse(
     val success: Boolean = false,
     val username: String = "",
@@ -230,3 +245,69 @@ data class CarePlanTaskResponse(
 
 @Serializable
 data class SimpleActionResponse(val success: Boolean = false, val error: String? = null)
+
+// ---------- Proveedores de IA propios ----------
+
+@Serializable
+data class AiPresetDto(
+    val name: String = "",
+    @SerialName("base_url") val baseUrl: String = "",
+    val model: String = ""
+)
+
+@Serializable
+data class AiPresetsResponse(
+    val presets: List<AiPresetDto> = emptyList()
+)
+
+@Serializable
+data class AiProviderDto(
+    val id: String = "",
+    val name: String = "",
+    @SerialName("base_url") val baseUrl: String = "",
+    val model: String = "",
+    @SerialName("context_window") val contextWindow: Int? = null,
+    @SerialName("max_output_tokens") val maxOutputTokens: Int? = null,
+    @SerialName("max_concurrency") val maxConcurrency: Int? = null,
+    @SerialName("supports_vision") val supportsVision: Boolean = false,
+    @SerialName("supports_json_mode") val supportsJsonMode: Boolean = false,
+    val status: String = "pendiente",
+    @SerialName("last_test_at") val lastTestAt: String? = null,
+    @SerialName("latency_ms") val latencyMs: Long? = null,
+    @SerialName("consent_at") val consentAt: String? = null,
+    @SerialName("key_suffix") val keySuffix: String = ""
+)
+
+@Serializable
+data class AiProvidersResponse(
+    @SerialName("active_id") val activeId: String? = null,
+    val providers: List<AiProviderDto> = emptyList()
+)
+
+@Serializable
+data class CreateAiProviderRequest(
+    val name: String,
+    @SerialName("base_url") val baseUrl: String,
+    val model: String,
+    @SerialName("api_key") val apiKey: String,
+    @SerialName("context_window") val contextWindow: Int? = null,
+    @SerialName("max_output_tokens") val maxOutputTokens: Int? = null,
+    @SerialName("max_concurrency") val maxConcurrency: Int? = null
+)
+
+@Serializable
+data class UpdateAiProviderRequest(
+    val name: String? = null,
+    @SerialName("base_url") val baseUrl: String? = null,
+    val model: String? = null,
+    @SerialName("api_key") val apiKey: String? = null,
+    @SerialName("context_window") val contextWindow: Int? = null,
+    @SerialName("max_output_tokens") val maxOutputTokens: Int? = null,
+    @SerialName("max_concurrency") val maxConcurrency: Int? = null
+)
+
+@Serializable
+data class SelectAiProviderRequest(
+    @SerialName("provider_id") val providerId: String? = null,
+    val consent: Boolean = false
+)

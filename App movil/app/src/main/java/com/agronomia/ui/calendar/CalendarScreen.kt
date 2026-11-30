@@ -7,9 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,20 +31,20 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,21 +54,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.agronomia.data.canvas.CanvasAuthState
 import com.agronomia.domain.canvas.CanvasCalendarItem
 import com.agronomia.domain.canvas.CanvasItemType
-import com.agronomia.ui.theme.AgronomIaTheme
-import com.agronomia.ui.theme.ExpressiveCorners
+import com.agronomia.ui.components.AgronomIaTopBar
 import com.agronomia.ui.theme.LocalAccessibilityState
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -78,169 +77,149 @@ import java.util.Locale
 @Composable
 internal fun CanvasTasksScreen(
     modifier: Modifier = Modifier,
-    onScrolledChange: (Boolean) -> Unit = {},
     viewModel: CalendarViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val highContrast = LocalAccessibilityState.current.highContrast
-    val scrollState = rememberScrollState()
-
-    LaunchedEffect(scrollState.canScrollBackward) {
-        onScrolledChange(scrollState.canScrollBackward)
-    }
+    val accessibilityState = LocalAccessibilityState.current
+    val highContrast = accessibilityState.highContrast
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Cabecera de sección Canvas LMS
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(ExpressiveCorners.Medium))
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .then(
-                        if (highContrast) {
-                            Modifier.border(
-                                2.dp,
-                                MaterialTheme.colorScheme.outline,
-                                RoundedCornerShape(ExpressiveCorners.Medium)
-                            )
-                        } else {
-                            Modifier
-                        }
-                    ),
-                contentAlignment = Alignment.Center
+            // Cabecera principal
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(
-                    imageVector = Icons.Filled.DateRange,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Calendario de cursos",
-                    style = AgronomIaTheme.emphasizedTypography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = if (uiState.authState.isConnected) {
-                        "Sincronizado con Canvas LMS"
-                    } else {
-                        "Vincula tu cuenta de Canvas para ver clases y entregas"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            if (uiState.authState.isConnected) {
-                FilledTonalIconButton(
-                    onClick = { viewModel.loadEvents() },
-                    enabled = !uiState.isLoading,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (highContrast) Color(0xFF0E3A1A)
+                            else MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                        )
+                        .then(
+                            if (highContrast) Modifier.border(2.dp, Color.Black, CircleShape)
+                            else Modifier
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.DateRange,
+                        contentDescription = null,
+                        tint = if (highContrast) Color(0xFF8CE338) else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
                     )
-                ) {
-                    if (uiState.isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Filled.Refresh,
-                            contentDescription = "Sincronizar Canvas"
-                        )
-                    }
                 }
-            }
-        }
 
-        if (!uiState.authState.isConnected) {
-            CanvasConnectForm(
-                isConnecting = uiState.isConnecting,
-                errorMessage = uiState.connectError,
-                highContrast = highContrast,
-                onConnect = { domain, token ->
-                    viewModel.connectCanvas(domain, token)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Calendario de Cursos",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = if (uiState.authState.isConnected) {
+                            "Sincronizado con Canvas LMS"
+                        } else {
+                            "Vincula tu cuenta de Canvas para ver tus clases y tareas"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-            )
-        } else {
-            CanvasConnectedHeader(
-                userName = uiState.authState.userName,
-                userEmail = uiState.authState.userEmail,
-                highContrast = highContrast,
-                onDisconnect = { viewModel.disconnect() }
-            )
 
-            uiState.loadError?.let { errorMsg ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(ExpressiveCorners.Medium),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    ),
-                    border = if (highContrast) {
-                        BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
-                    } else {
-                        null
-                    }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                if (uiState.authState.isConnected) {
+                    IconButton(
+                        onClick = { viewModel.loadEvents() },
+                        enabled = !uiState.isLoading
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Warning,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = errorMsg,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
+                        if (uiState.isLoading) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.Refresh,
+                                contentDescription = "Sincronizar",
+                                tint = if (highContrast) Color(0xFF0E3A1A) else MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
             }
 
-            DateStripSelector(
-                selectedDateIso = uiState.selectedDateIso,
-                datesWithEvents = uiState.datesWithEvents,
-                highContrast = highContrast,
-                onSelectDate = { dateIso -> viewModel.selectDate(dateIso) }
-            )
+            if (!uiState.authState.isConnected) {
+                // Formulario de vinculación con Canvas
+                CanvasConnectForm(
+                    isConnecting = uiState.isConnecting,
+                    errorMessage = uiState.connectError,
+                    highContrast = highContrast,
+                    onConnect = { domain, token ->
+                        viewModel.connectCanvas(domain, token)
+                    }
+                )
+            } else {
+                // Vista del calendario sincronizado
+                CanvasConnectedHeader(
+                    userName = uiState.authState.userName,
+                    userEmail = uiState.authState.userEmail,
+                    domain = uiState.authState.domain,
+                    highContrast = highContrast,
+                    onDisconnect = { viewModel.disconnect() }
+                )
 
-            SelectedDateActivitiesSection(
-                dateIso = uiState.selectedDateIso,
-                events = uiState.eventsForSelectedDate,
-                highContrast = highContrast
-            )
+                if (uiState.loadError != null) {
+                    OutlinedCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.outlinedCardColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                            Text(
+                                text = uiState.loadError ?: "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
+                }
 
-            if (uiState.upcomingEvents.isNotEmpty()) {
-                UpcomingEventsSection(
-                    events = uiState.upcomingEvents,
+                // Selector de días (franja horizontal centrada en hoy)
+                DateStripSelector(
+                    selectedDateIso = uiState.selectedDateIso,
+                    datesWithEvents = uiState.datesWithEvents,
+                    highContrast = highContrast,
+                    onSelectDate = { dateIso -> viewModel.selectDate(dateIso) }
+                )
+
+                // Actividades del día seleccionado
+                SelectedDateActivitiesSection(
+                    dateIso = uiState.selectedDateIso,
+                    events = uiState.eventsForSelectedDate,
                     highContrast = highContrast
                 )
+
+                // Próximas entregas destacadas
+                if (uiState.upcomingEvents.isNotEmpty()) {
+                    UpcomingEventsSection(
+                        events = uiState.upcomingEvents,
+                        highContrast = highContrast
+                    )
+                }
             }
         }
-    }
 }
 
 @Composable
@@ -253,68 +232,65 @@ private fun CanvasConnectForm(
     var domain by remember { mutableStateOf(CanvasAuthState.DEFAULT_CANVAS_DOMAIN) }
     var token by remember { mutableStateOf("") }
     var showToken by remember { mutableStateOf(false) }
-    @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
 
-    val outerRadius = ExpressiveCorners.ExtraLarge // 28dp
-    val outerPadding = 16.dp
-    val nestedRadius = ExpressiveCorners.nestedRadius(outerRadius, outerPadding) // 12dp
-
-    Card(
+    OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(outerRadius),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = if (highContrast) Color(0xFFFFFFFF) else MaterialTheme.colorScheme.surface
         ),
         border = BorderStroke(
             width = if (highContrast) 2.dp else 1.dp,
-            color = if (highContrast) {
-                MaterialTheme.colorScheme.outline
-            } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-            }
+            color = if (highContrast) Color(0xFF000000) else MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Column(
-            modifier = Modifier.padding(outerPadding),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
                 text = "Vincular Canvas de Tecsup",
-                style = AgronomIaTheme.emphasizedTypography.titleMedium,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(nestedRadius),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                border = if (highContrast) {
-                    BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
-                } else {
-                    null
-                }
+            // Instrucciones paso a paso
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        if (highContrast) Color(0xFFE8F5E9)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    )
+                    .border(
+                        width = if (highContrast) 1.5.dp else 0.dp,
+                        color = if (highContrast) Color(0xFF000000) else Color.Transparent,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    .padding(12.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = "¿Cómo obtener tu token en Canvas?",
-                        style = AgronomIaTheme.emphasizedTypography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = if (highContrast) Color(0xFF0E3A1A) else MaterialTheme.colorScheme.primary
                     )
                     Text(
                         text = "1. Entra a tu Canvas (tecsup.instructure.com) desde el navegador.\n" +
-                            "2. Ve a Cuenta > Configuraciones.\n" +
-                            "3. Baja hasta 'Tokens de acceso aprobados' y pulsa '+ Nuevo token de acceso'.\n" +
-                            "4. Escribe un nombre (ej. 'Agronom-IA') y copia el código generado.",
+                               "2. Ve a Cuenta > Configuraciones.\n" +
+                               "3. Baja hasta 'Tokens de acceso aprobados' y pulsa '+ Nuevo token de acceso'.\n" +
+                               "4. Dale un nombre (ej: 'AgronomIA') y copia el código generado.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
+            // Campo de Dominio Canvas
             OutlinedTextField(
                 value = domain,
                 onValueChange = { domain = it },
@@ -322,33 +298,30 @@ private fun CanvasConnectForm(
                 placeholder = { Text("https://tecsup.instructure.com") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(nestedRadius)
+                shape = RoundedCornerShape(12.dp)
             )
 
+            // Campo de Token
             OutlinedTextField(
                 value = token,
                 onValueChange = { token = it },
                 label = { Text("Token de acceso de Canvas") },
                 placeholder = { Text("Pega tu token aquí (ej. 20967~...)") },
                 singleLine = true,
-                visualTransformation = if (showToken) {
-                    VisualTransformation.None
-                } else {
-                    PasswordVisualTransformation()
-                },
+                visualTransformation = if (showToken) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 trailingIcon = {
-                    TextButton(onClick = { showToken = !showToken }) {
-                        Text(
-                            text = if (showToken) "Ocultar" else "Ver",
-                            style = MaterialTheme.typography.labelMedium
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { showToken = !showToken }) {
+                            Text(if (showToken) "Ocultar" else "Ver", fontSize = 12.sp)
+                        }
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(nestedRadius)
+                shape = RoundedCornerShape(12.dp)
             )
 
+            // Botón rápido para pegar desde portapapeles
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
@@ -361,47 +334,45 @@ private fun CanvasConnectForm(
                         }
                     }
                 ) {
-                    Text(
-                        text = "Pegar desde portapapeles",
-                        style = AgronomIaTheme.emphasizedTypography.labelMedium
-                    )
+                    Text("Pegar desde portapapeles", style = MaterialTheme.typography.labelMedium)
                 }
             }
 
             if (errorMessage != null) {
                 Text(
                     text = errorMessage,
-                    style = AgronomIaTheme.emphasizedTypography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
 
             Button(
                 onClick = { onConnect(domain, token) },
                 enabled = !isConnecting && token.isNotBlank(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = if (highContrast) {
+                    ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF0E3A1A),
+                        contentColor = Color(0xFF8CE338)
+                    )
+                } else {
+                    ButtonDefaults.buttonColors()
+                }
             ) {
                 if (isConnecting) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = Color.White,
                         strokeWidth = 2.dp
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Verificando token…")
+                    Text("Verificando token...")
                 } else {
-                    Icon(
-                        imageVector = Icons.Filled.CheckCircle,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Vincular y sincronizar",
-                        style = AgronomIaTheme.emphasizedTypography.labelLarge
-                    )
+                    Text("Vincular y Sincronizar", fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -412,54 +383,48 @@ private fun CanvasConnectForm(
 private fun CanvasConnectedHeader(
     userName: String,
     userEmail: String,
+    domain: String,
     highContrast: Boolean,
     onDisconnect: () -> Unit
 ) {
-    Card(
+    OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(ExpressiveCorners.LargeIncreased),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = if (highContrast) Color(0xFFE8F5E9) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
         ),
         border = BorderStroke(
             width = if (highContrast) 2.dp else 1.dp,
-            color = if (highContrast) {
-                MaterialTheme.colorScheme.outline
-            } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-            }
+            color = if (highContrast) Color(0xFF000000) else MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(
                         modifier = Modifier
-                            .size(8.dp)
+                            .size(10.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
+                            .background(Color(0xFF2E7D32))
                     )
                     Text(
                         text = "Conectado a Canvas Tecsup",
-                        style = AgronomIaTheme.emphasizedTypography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (highContrast) Color(0xFF0E3A1A) else MaterialTheme.colorScheme.primary
                     )
                 }
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = userName.ifBlank { "Estudiante Tecsup" },
-                    style = AgronomIaTheme.emphasizedTypography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 if (userEmail.isNotBlank()) {
@@ -474,8 +439,9 @@ private fun CanvasConnectedHeader(
             TextButton(onClick = onDisconnect) {
                 Text(
                     text = "Desvincular",
-                    style = AgronomIaTheme.emphasizedTypography.labelMedium,
-                    color = MaterialTheme.colorScheme.error
+                    color = MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp
                 )
             }
         }
@@ -490,6 +456,7 @@ private fun DateStripSelector(
     onSelectDate: (String) -> Unit
 ) {
     val today = remember { LocalDate.now() }
+    // Franja de 35 días (1 semana atrás y 4 semanas hacia adelante)
     val days = remember {
         (-7..28).map { offset -> today.plusDays(offset.toLong()) }
     }
@@ -501,8 +468,9 @@ private fun DateStripSelector(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Seleccionar día",
-                style = AgronomIaTheme.emphasizedTypography.titleMedium,
+                text = "Seleccionar Día",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
@@ -516,77 +484,77 @@ private fun DateStripSelector(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            items(days, key = { it.toString() }) { date ->
+            items(days) { date ->
                 val dateIso = date.toString()
                 val isSelected = dateIso == selectedDateIso
                 val hasEvents = datesWithEvents.contains(dateIso)
                 val isToday = date == today
 
-                val dayOfWeek = date.dayOfWeek
-                    .getDisplayName(TextStyle.SHORT, Locale("es", "PE"))
+                val dayOfWeek = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale("es", "PE"))
                     .replaceFirstChar { it.uppercase() }
                     .take(3)
                 val dayOfMonth = date.dayOfMonth.toString()
 
                 val containerBg = when {
-                    isSelected -> MaterialTheme.colorScheme.primary
-                    isToday -> MaterialTheme.colorScheme.secondaryContainer
-                    else -> MaterialTheme.colorScheme.surfaceContainerLow
+                    isSelected && highContrast -> Color(0xFF0E3A1A)
+                    isSelected && !highContrast -> MaterialTheme.colorScheme.primary
+                    !isSelected && highContrast -> Color(0xFFFFFFFF)
+                    else -> MaterialTheme.colorScheme.surface
                 }
+
                 val contentColor = when {
-                    isSelected -> MaterialTheme.colorScheme.onPrimary
-                    isToday -> MaterialTheme.colorScheme.onSecondaryContainer
+                    isSelected && highContrast -> Color(0xFFFFFFFF)
+                    isSelected && !highContrast -> MaterialTheme.colorScheme.onPrimary
+                    !isSelected && highContrast -> Color(0xFF000000)
                     else -> MaterialTheme.colorScheme.onSurface
                 }
 
-                Card(
-                    onClick = { onSelectDate(dateIso) },
-                    modifier = Modifier.width(60.dp),
-                    shape = RoundedCornerShape(ExpressiveCorners.Large),
-                    colors = CardDefaults.cardColors(containerColor = containerBg),
-                    border = when {
-                        highContrast -> BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
-                        isSelected -> null
-                        isToday -> BorderStroke(1.dp, MaterialTheme.colorScheme.secondary)
-                        else -> BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                        )
-                    }
+                val borderStroke = when {
+                    highContrast -> BorderStroke(2.dp, Color(0xFF000000))
+                    isSelected -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                    isToday -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary)
+                    else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                }
+
+                OutlinedCard(
+                    modifier = Modifier
+                        .width(58.dp)
+                        .clickable { onSelectDate(dateIso) },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.outlinedCardColors(containerColor = containerBg),
+                    border = borderStroke
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                        verticalArrangement = Arrangement.Center
                     ) {
                         Text(
                             text = dayOfWeek,
                             style = MaterialTheme.typography.labelSmall,
-                            color = contentColor.copy(alpha = 0.85f)
-                        )
-                        Text(
-                            text = dayOfMonth,
-                            style = if (isSelected) {
-                                AgronomIaTheme.emphasizedTypography.titleMedium
-                            } else {
-                                MaterialTheme.typography.titleMedium
-                            },
-                            color = contentColor
+                            color = contentColor.copy(alpha = 0.8f)
                         )
                         Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = dayOfMonth,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = contentColor
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        // Indicador de actividad
                         if (hasEvents) {
                             Box(
                                 modifier = Modifier
                                     .size(6.dp)
                                     .clip(CircleShape)
                                     .background(
-                                        if (isSelected) {
-                                            MaterialTheme.colorScheme.onPrimary
-                                        } else {
-                                            MaterialTheme.colorScheme.primary
-                                        }
+                                        if (isSelected && highContrast) Color(0xFF8CE338)
+                                        else if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                        else if (highContrast) Color(0xFF0E3A1A)
+                                        else MaterialTheme.colorScheme.primary
                                     )
                             )
                         } else {
@@ -610,7 +578,7 @@ private fun SelectedDateActivitiesSection(
             val parsed = LocalDate.parse(dateIso)
             val formatter = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale("es", "PE"))
             parsed.format(formatter).replaceFirstChar { it.uppercase() }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             dateIso
         }
     }
@@ -623,37 +591,27 @@ private fun SelectedDateActivitiesSection(
         ) {
             Text(
                 text = formattedHeader,
-                style = AgronomIaTheme.emphasizedTypography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
             )
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer
-            ) {
-                Text(
-                    text = if (events.size == 1) "1 actividad" else "${events.size} actividades",
-                    style = AgronomIaTheme.emphasizedTypography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                )
-            }
+            Text(
+                text = "${events.size} clase(s) o entrega(s)",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
         if (events.isEmpty()) {
-            Card(
+            OutlinedCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(ExpressiveCorners.LargeIncreased),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.outlinedCardColors(
+                    containerColor = if (highContrast) Color(0xFFFFFFFF) else MaterialTheme.colorScheme.surface
                 ),
                 border = BorderStroke(
-                    width = if (highContrast) 2.dp else 1.dp,
-                    color = if (highContrast) {
-                        MaterialTheme.colorScheme.outline
-                    } else {
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                    }
+                    width = if (highContrast) 1.5.dp else 1.dp,
+                    color = if (highContrast) Color(0xFF000000) else MaterialTheme.colorScheme.outlineVariant
                 )
             ) {
                 Column(
@@ -667,18 +625,18 @@ private fun SelectedDateActivitiesSection(
                         imageVector = Icons.Filled.Info,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(32.dp)
                     )
                     Text(
                         text = "Sin actividades programadas",
-                        style = AgronomIaTheme.emphasizedTypography.titleSmall,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "No hay entregas ni evaluaciones en Canvas para este día.",
+                        text = "No hay entregas de tareas ni evaluaciones en Canvas para este día.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -705,12 +663,13 @@ private fun UpcomingEventsSection(
             Icon(
                 imageVector = Icons.Filled.Notifications,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = if (highContrast) Color(0xFF0E3A1A) else MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
             )
             Text(
-                text = "Próximas entregas",
-                style = AgronomIaTheme.emphasizedTypography.titleMedium,
+                text = "Próximas entregas más cercanas",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
@@ -729,82 +688,72 @@ private fun CanvasEventCard(
     highContrast: Boolean
 ) {
     val uriHandler = LocalUriHandler.current
-    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
-    val badgeColor = when {
-        highContrast -> MaterialTheme.colorScheme.primary
-        item.type == CanvasItemType.ASSIGNMENT -> if (isDark) Color(0xFF8CC4FF) else Color(0xFF0B57A4)
-        item.type == CanvasItemType.QUIZ -> if (isDark) Color(0xFFFFB590) else Color(0xFFA83E00)
-        else -> MaterialTheme.colorScheme.primary
+    val badgeColor = when (item.type) {
+        CanvasItemType.ASSIGNMENT -> Color(0xFF1976D2)
+        CanvasItemType.QUIZ -> Color(0xFFE65100)
+        CanvasItemType.EVENT -> Color(0xFF2E7D32)
     }
 
-    Card(
+    OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(ExpressiveCorners.LargeIncreased),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = if (highContrast) Color(0xFFFFFFFF) else MaterialTheme.colorScheme.surface
         ),
         border = BorderStroke(
             width = if (highContrast) 2.dp else 1.dp,
-            color = if (highContrast) {
-                MaterialTheme.colorScheme.outline
-            } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-            }
+            color = if (highContrast) Color(0xFF000000) else MaterialTheme.colorScheme.outlineVariant
         )
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = RoundedCornerShape(ExpressiveCorners.Small),
-                    color = if (highContrast) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        badgeColor.copy(alpha = 0.14f)
-                    }
+                // Etiqueta del tipo (Tarea, Examen, Evento)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(
+                            if (highContrast) Color(0xFF0E3A1A) else badgeColor.copy(alpha = 0.14f)
+                        )
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = item.type.label,
-                        style = AgronomIaTheme.emphasizedTypography.labelSmall,
-                        color = if (highContrast) {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        } else {
-                            badgeColor
-                        },
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (highContrast) Color(0xFF8CE338) else badgeColor
                     )
                 }
 
                 if (item.points != null) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Text(
-                            text = item.points,
-                            style = AgronomIaTheme.emphasizedTypography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
+                    Text(
+                        text = item.points,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (highContrast) Color(0xFF000000) else MaterialTheme.colorScheme.primary
+                    )
                 }
             }
 
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Título de la tarea / evaluación
             Text(
                 text = item.title,
-                style = AgronomIaTheme.emphasizedTypography.titleSmall,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
 
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Nombre del curso
             Text(
                 text = item.courseName,
                 style = MaterialTheme.typography.bodySmall,
@@ -813,50 +762,42 @@ private fun CanvasEventCard(
                 overflow = TextOverflow.Ellipsis
             )
 
+            Spacer(modifier = Modifier.height(10.dp))
             HorizontalDivider(
-                thickness = if (highContrast) 2.dp else 1.dp,
-                color = if (highContrast) {
-                    MaterialTheme.colorScheme.outline
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                }
+                thickness = if (highContrast) 1.5.dp else 0.5.dp,
+                color = if (highContrast) Color(0xFF000000) else MaterialTheme.colorScheme.outlineVariant
             )
+            Spacer(modifier = Modifier.height(8.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "Vence:",
+                        text = "Vence: ",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = item.fullFormattedDate,
-                        style = AgronomIaTheme.emphasizedTypography.labelMedium,
-                        color = if (item.isPast) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        }
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (item.isPast) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                     )
                 }
 
                 if (!item.htmlUrl.isNullOrBlank()) {
                     Text(
                         text = "Abrir en Canvas ↗",
-                        style = AgronomIaTheme.emphasizedTypography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (highContrast) Color(0xFF0E3A1A) else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.clickable {
                             try {
                                 uriHandler.openUri(item.htmlUrl)
-                            } catch (_: Exception) {
-                            }
+                            } catch (_: Exception) {}
                         }
                     )
                 }

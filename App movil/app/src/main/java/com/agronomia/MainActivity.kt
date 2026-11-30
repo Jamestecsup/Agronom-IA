@@ -4,38 +4,28 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.agronomia.data.remote.NetworkModule
-import com.agronomia.ui.components.EcoLeafIcon
 import com.agronomia.ui.navigation.AppNavigation
 import com.agronomia.ui.theme.AgronomIaTheme
-import com.agronomia.ui.theme.ExpressiveCorners
-import com.agronomia.ui.theme.LocalAccessibilityState
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
@@ -49,11 +39,11 @@ class MainActivity : ComponentActivity() {
             AgronomIaTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.surface
+                    color = MaterialTheme.colorScheme.background
                 ) {
                     var showStartup by remember { mutableStateOf(true) }
                     LaunchedEffect(Unit) {
-                        delay(700)
+                        delay(900)
                         showStartup = false
                     }
                     if (showStartup) {
@@ -67,71 +57,30 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@Composable
+@androidx.compose.runtime.Composable
 private fun StartupScreen() {
-    val highContrast = LocalAccessibilityState.current.highContrast
-    val heroShape = RoundedCornerShape(
-        topStart = ExpressiveCorners.ExtraLargeIncreased,
-        topEnd = ExpressiveCorners.Medium,
-        bottomEnd = ExpressiveCorners.ExtraLargeIncreased,
-        bottomStart = ExpressiveCorners.LargeIncreased
-    )
-
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.padding(horizontal = 32.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Box(
-                modifier = Modifier
-                    .size(88.dp)
-                    .clip(heroShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .then(
-                        if (highContrast) {
-                            Modifier.border(2.dp, MaterialTheme.colorScheme.outline, heroShape)
-                        } else {
-                            Modifier
-                        }
-                    ),
+                modifier = Modifier.size(92.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = EcoLeafIcon,
-                    contentDescription = "Agronom-IA",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(44.dp)
+                CircularProgressIndicator(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.32f),
+                    strokeWidth = 3.dp
                 )
+                Text("🌱", style = MaterialTheme.typography.headlineLarge)
             }
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = "Agronom-IA",
-                    style = AgronomIaTheme.emphasizedTypography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Preparando tu espacio botánico",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            LinearProgressIndicator(
-                modifier = Modifier
-                    .padding(top = 8.dp)
-                    .width(140.dp),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.secondaryContainer,
-                strokeCap = StrokeCap.Round
-            )
+            Text("Agronom-IA", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text("Preparando tu espacio de cultivo", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            CircularProgressIndicator(modifier = Modifier.padding(top = 4.dp).size(22.dp), strokeWidth = 2.dp)
         }
     }
 }

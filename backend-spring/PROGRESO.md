@@ -1,17 +1,25 @@
 # Progreso
 ## Estado actual
-- Rama: `israel`.
-- Rediseño móvil M3 Expressive (Fases 1–4) completado y verificado en emulador: paleta botánica HCT (claro, oscuro y Alto Contraste WCAG AAA), tipografía base + enfatizada, `ExpressiveCorners`, `ExpressiveMotion`, `AgronomIaTopBar`, `AgronomIaBottomBar` con las 5 pestañas verificadas (`Escáner`, `Chat`, `Mi Jardín`, `Calendario`, `Ajustes`) y las 9 pantallas rediseñadas.
+- Rama: `codex/mobile-auth-register` (base `df3f95c`).
+- Iniciar-Agronom-IA.bat arranca base de datos, 2 backends y 2 webs.
 ## Hecho
-- Spring sirve la API de usuario y Django la de administración sobre MySQL 8.4 (`agronomia`).
-- `App movil` compila `assembleDebug`, aprueba `testDebugUnitTest` y verifica por UI Automator las 5 pestañas visibles en `emulator-5554`.
+- Spring sirve la API de usuario y Django la de administración.
+- Flyway aplicó V2 y V3 en MySQL 8.4 descartable.
+- Spring incorpora proveedores propios, consentimiento, cifrado y prueba de capacidades.
+- Web-user usa rutas, caché en memoria, jardín desde Spring y escáner que convierte WebP a JPEG.
+- La cuota del sistema es de 25 intentos por usuario y día UTC.
+- La última verificación sin red aprobó 52 pruebas de Spring, cuatro de Django y cinco de web-user, además de las compilaciones registradas.
 ## Siguiente paso
-- Por definir por el usuario (revisión visual en emulador o subida a `origin/israel`).
+por definir por el usuario
 ## Decisiones vigentes
-- Spring y Django comparten MySQL 8.4 y cuentas; cambios de dominio van en Flyway.
-- Se reemplazó `ShortNavigationBar` de `material3:1.4.0` (que ocultaba ítems con 5 destinos) por una barra M3 Expressive determinista (`Row` + `weight(1f)`, píldora `56×32dp` con resorte `fastSpatial`).
+- Spring y Django comparten MySQL 8.4 y cuentas; no hay puente HTTP entre backends.
+- Django conserva `auth_*` y `django_*`; los cambios futuros del dominio van en Flyway y se reflejan en Django.
+- Los proveedores propios usan claves cifradas, validación de destino y consentimiento; la cuota y los límites por proceso figuran en el historial.
+- Las pruebas usan dobles y no hacen llamadas externas sin autorización.
 ## Pendientes y riesgos
-- Incorporar WOFF2 latino y auditoría axe/Vitest pendientes en `web-user` (heredados de `main`).
-- La advertencia de Flyway 11.7.2 sobre MySQL 8.4 persiste sin afectar V1–V3.
+- Incorporar el WOFF2 latino y la licencia OFL desde una fuente verificable.
+- Instalar y ejecutar Vitest, Testing Library, jest-axe y ESLint; validar WCAG con axe y actualizar la auditoría npm.
+- La advertencia de Flyway 11.7.2 sobre MySQL 8.4 persiste; V2 y V3 se probaron en MySQL 8.4.
+- Django 4.2 ya no recibe soporte de seguridad; actualizar antes de exponer la demo. La base local MySQL 8.4 está migrada.
 ## Cómo retomar
-Leer `AGENTS.md`, ejecutar `git status --short` y `git log -3 --oneline`, y tomar la tarea del prompt. [HISTORIAL.md](HISTORIAL.md).
+Leer `AGENTS.md`, ejecutar `git status --short` y `git log -3 --oneline`, y tomar la tarea del prompt. [HISTORIAL.md](HISTORIAL.md) (no leer salvo que haga falta).
