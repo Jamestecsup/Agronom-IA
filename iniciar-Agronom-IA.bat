@@ -376,7 +376,15 @@ with open(sys.argv[1], "w", encoding="utf-8") as f:
     } finally {
         Pop-Location
     }
-    Write-Host "      Base de datos 'agronomia' y tablas verificadas." -ForegroundColor Green
+
+    # Asegurar usuarios demo por defecto (admin y agricultor)
+    Push-Location (Join-Path $raiz "backend-django")
+    try {
+        & ".\.venv\Scripts\python.exe" manage.py seed_demo
+    } finally {
+        Pop-Location
+    }
+    Write-Host "      Base de datos 'agronomia', tablas y usuarios demo verificados." -ForegroundColor Green
 
     # 3. Iniciar Django (Administracion, puerto 8000) -----------------------
     Write-Host "[3/5] Iniciando Django (administracion, puerto 8000)..." -ForegroundColor Cyan

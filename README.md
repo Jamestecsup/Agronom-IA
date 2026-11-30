@@ -12,12 +12,18 @@ Django conserva su sitio nativo en `/admin/` con CSRF. Los backends comparten My
 
 ## Instalación local en Windows
 
-1. Arranca MySQL Server y aprovisiona la base con una copia temporal privada de `docs/sql/agronomia.sql`. Sustituye sus dos marcadores por contraseñas distintas, ejecuta la copia desde `mysql -u root -p` con `SOURCE` y elimina la copia.
+### Requisitos
+
+- MySQL Server 8.4 en el puerto 3306, Java/JDK 17, Python 3.12.10 y Node.js 18 o posterior con npm. En Windows, Python 3.12.10 es el último instalador binario oficial de esa serie; los parches 3.12 posteriores se publican como código fuente. Descárgalo desde [Python.org](https://www.python.org/downloads/release/python-31210/).
+- El módulo «MySQL» de XAMPP usa MariaDB; no es el MySQL Server 8.4 con el que se verificó este proyecto. Apache de XAMPP tampoco se usa en esta demo local. No ejecutes MariaDB y MySQL a la vez en el puerto 3306.
+- `backend-django/requirements.txt` limita Django a 4.2, compatible hasta Python 3.12. Django 4.2 terminó su soporte de seguridad en abril de 2026; usa esta versión solo para desarrollo local y actualiza Django antes de exponer el panel. Consulta las [versiones y compatibilidad de Django](https://docs.djangoproject.com/en/6.0/faq/install/).
+
+1. Inicia MySQL Server 8.4 y aprovisiona la base con una copia temporal privada de `docs/sql/agronomia.sql`. Sustituye sus dos marcadores por contraseñas distintas, ejecuta la copia desde `mysql -u root -p` con `SOURCE` y elimina la copia.
 2. Copia `backend-django/.env.example` a `backend-django/.env` y `backend-spring/application-example.env` a `backend-spring/.env`. Usa `agronomia_api` para ejecutar y `agronomia_admin` para migrar. Configura valores independientes para `DJANGO_SECRET_KEY` y `USER_TOKEN_SECRET`. Pon `AI_API_KEY` y `PLANTNET_API_KEY` solo en el entorno de Spring.
 3. Prepara las dependencias:
 
 ```powershell
-py -m venv backend-django\.venv
+py -3.12 -m venv backend-django\.venv
 & backend-django\.venv\Scripts\python.exe -m pip install -r backend-django\requirements.txt
 npm.cmd --prefix web-user ci
 npm.cmd --prefix web-admin ci

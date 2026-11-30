@@ -119,13 +119,13 @@ h4 {
   padding: 9px 10px;
   border-radius: 9px;
   cursor: pointer;
-  color: var(--muted);
+  color: #465b50;
   font-size: 14px;
 }
 
 .tabs button.active {
   background: var(--surface);
-  color: var(--green-800);
+  color: var(--text);
   font-weight: 600;
   box-shadow: 0 1px 4px rgba(20, 48, 26, 0.1);
 }
@@ -149,6 +149,8 @@ h4 {
   border-radius: 11px;
   padding: 11px 13px;
   background: #fbfdfa;
+  color: #182a23;
+  caret-color: #182a23;
   outline: none;
 }
 
