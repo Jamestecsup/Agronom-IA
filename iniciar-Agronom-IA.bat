@@ -165,14 +165,65 @@ import sys
 config = dotenv_values(".env")
 host = config.get("DB_HOST", "127.0.0.1")
 port = int(config.get("DB_PORT", 3306))
-user = config.get("DB_MIGRATE_USER", "agronomia_admin")
-pwd = config.get("DB_MIGRATE_PASSWORD", "")
+admin_user = config.get("DB_MIGRATE_USER", "agronomia_admin")
+admin_pwd = config.get("DB_MIGRATE_PASSWORD", "")
+api_user = config.get("DB_USER", "agronomia_api")
+api_pwd = config.get("DB_PASSWORD", "")
 db_name = config.get("DB_NAME", "agronomia")
 
+can_connect = False
 try:
-    conn = pymysql.connect(host=host, port=port, user=user, password=pwd)
+    c = pymysql.connect(host=host, port=port, user=admin_user, password=admin_pwd)
+    can_connect = True
+    c.close()
+except Exception:
+    pass
+
+if not can_connect:
+    root_conn = None
+    for r_pwd in ("", config.get("DB_ROOT_PASSWORD", ""), admin_pwd):
+        try:
+            root_conn = pymysql.connect(host=host, port=port, user="root", password=r_pwd)
+            break
+        except Exception:
+            continue
+    if root_conn:
+        with root_conn.cursor() as cur:
+            cur.execute(f"CREATE DATABASE IF NOT EXISTS `{db_name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
+            for h in ("127.0.0.1", "localhost", "%"):
+                cur.execute(f"CREATE USER IF NOT EXISTS '{admin_user}'@'{h}' IDENTIFIED BY %s", (admin_pwd,))
+                cur.execute(f"ALTER USER '{admin_user}'@'{h}' IDENTIFIED BY %s", (admin_pwd,))
+                cur.execute(f"GRANT ALL PRIVILEGES ON `{db_name}`.* TO '{admin_user}'@'{h}'")
+                cur.execute(f"CREATE USER IF NOT EXISTS '{api_user}'@'{h}' IDENTIFIED BY %s", (api_pwd,))
+                cur.execute(f"ALTER USER '{api_user}'@'{h}' IDENTIFIED BY %s", (api_pwd,))
+                cur.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON `{db_name}`.* TO '{api_user}'@'{h}'")
+            cur.execute("FLUSH PRIVILEGES")
+        root_conn.commit()
+        root_conn.close()
+
+try:
+    conn = pymysql.connect(host=host, port=port, user=admin_user, password=admin_pwd, database=db_name)
     with conn.cursor() as cur:
-        cur.execute(f"CREATE DATABASE IF NOT EXISTS `{db_name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
+        cur.execute("SHOW TABLES LIKE 'imagenes_planta'")
+        has_new = cur.fetchone()
+        cur.execute("SHOW TABLES LIKE 'plant_images'")
+        has_old = cur.fetchone()
+        if not has_new and not has_old:
+            cur.execute("""
+            CREATE TABLE IF NOT EXISTS plant_images (
+              id CHAR(36) NOT NULL PRIMARY KEY,
+              batch_id CHAR(36) NOT NULL,
+              relative_path VARCHAR(255) NOT NULL UNIQUE,
+              mime_type VARCHAR(32) NOT NULL,
+              file_size BIGINT UNSIGNED NOT NULL,
+              width INT UNSIGNED NOT NULL,
+              height INT UNSIGNED NOT NULL,
+              processing_status ENUM('pending', 'processed', 'failed') NOT NULL DEFAULT 'pending',
+              created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              INDEX idx_plant_images_batch (batch_id),
+              INDEX idx_plant_images_created (created_at)
+            ) ENGINE=InnoDB
+            """)
     conn.commit()
     conn.close()
     print("DB_READY")

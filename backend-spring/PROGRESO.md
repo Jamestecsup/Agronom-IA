@@ -1,7 +1,7 @@
 # Progreso
 ## Estado actual
 - Rama: `codex/mobile-auth-register` (base `df3f95c`).
-- Corregida ruta en iniciar-Agronom-IA.bat al ejecutarse desde scripts/ o raiz.
+- Autoaprovisionamiento de agronomia y usuarios en iniciar-Agronom-IA.bat.
 ## Hecho
 - Spring sirve la API de usuario y Django la de administración.
 - Flyway aplicó V2 y V3 en MySQL 8.4 descartable.
