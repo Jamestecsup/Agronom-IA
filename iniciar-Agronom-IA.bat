@@ -278,7 +278,11 @@ except Exception as e:
             Stop-Service -Name "MySQL80" -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 1
 
-            $mysqldExe = "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqld.exe"
+            $mysqldExe = if (Test-Path "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqld.exe") {
+                "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqld.exe"
+            } else {
+                "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqld.exe"
+            }
             $myIni = "C:\ProgramData\MySQL\MySQL Server 8.0\my.ini"
             $tempSql = Join-Path $env:TEMP "agronomia_init.sql"
 
