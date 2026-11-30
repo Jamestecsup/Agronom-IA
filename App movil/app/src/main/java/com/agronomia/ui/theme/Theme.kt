@@ -25,8 +25,9 @@ private val LightColorScheme = lightColorScheme(
 )
 
 /**
- * Esquema de colores de Alto Contraste inspirado en Canvas de Tecsup (WCAG AAA).
- * Transforma completamente la paleta de botones, textos, contenedores y bordes.
+ * Esquema de colores de Alto Contraste Botánico de Agronom-IA (WCAG AAA).
+ * Transforma completamente la paleta de botones, textos, contenedores y bordes
+ * manteniendo la identidad verde y vegetal de la aplicación con máxima legibilidad.
  */
 private val HighContrastColorScheme = lightColorScheme(
     primary = HcPrimary,
@@ -62,7 +63,7 @@ private val HighContrastColorScheme = lightColorScheme(
  * Aplica reactivamente las preferencias de accesibilidad:
  * - Escalado de tamaño de fuente (Pequeño, Mediano, Grande) mediante [LocalDensity] sin alterar
  *   las dimensiones estructurales en dp.
- * - Modo de Alto Contraste (estilo Canvas Tecsup) cambiando toda la paleta de textos y botones.
+ * - Modo de Alto Contraste (paleta botánica de Agronom-IA: verde bosque, brote vivo, negro y blanco).
  */
 @Composable
 fun AgronomIaTheme(

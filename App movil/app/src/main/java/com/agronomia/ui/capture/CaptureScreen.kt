@@ -324,7 +324,7 @@ fun CaptureScreen(
                         .height(196.dp),
                     shape = RoundedCornerShape(26.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (highContrast) Color(0xFFE4ECF7) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f)
+                        containerColor = if (highContrast) Color(0xFFE8F5E9) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f)
                     ),
                     border = if (highContrast) BorderStroke(2.dp, Color.Black) else BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                     elevation = CardDefaults.cardElevation(defaultElevation = if (highContrast) 0.dp else 2.dp)
@@ -336,7 +336,7 @@ fun CaptureScreen(
                     ) {
                         Box(
                             modifier = Modifier.size(64.dp).clip(RoundedCornerShape(22.dp))
-                                .background(if (highContrast) Color(0xFF002855) else MaterialTheme.colorScheme.primary),
+                                .background(if (highContrast) Color(0xFF0E3A1A) else MaterialTheme.colorScheme.primary),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(34.dp), tint = if (highContrast) Color.White else MaterialTheme.colorScheme.onPrimary)
@@ -373,7 +373,7 @@ fun CaptureScreen(
                     border = if (highContrast) BorderStroke(2.dp, Color(0xFF000000)) else ButtonDefaults.outlinedButtonBorder(true),
                     colors = if (highContrast) {
                         ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color(0xFF002855),
+                            containerColor = Color(0xFF0E3A1A),
                             contentColor = Color(0xFFFFFFFF)
                         )
                     } else {
@@ -391,7 +391,7 @@ fun CaptureScreen(
                     border = if (highContrast) BorderStroke(2.dp, Color(0xFF000000)) else ButtonDefaults.outlinedButtonBorder(true),
                     colors = if (highContrast) {
                         ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color(0xFF002855),
+                            containerColor = Color(0xFF0E3A1A),
                             contentColor = Color(0xFFFFFFFF)
                         )
                     } else {
@@ -494,7 +494,7 @@ private fun PhotoOrganCard(
                             },
                             colors = if (highContrast) {
                                 FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Color(0xFF002855),
+                                    selectedContainerColor = Color(0xFF0E3A1A),
                                     selectedLabelColor = Color(0xFFFFFFFF),
                                     containerColor = Color(0xFFFFFFFF),
                                     labelColor = Color(0xFF000000)

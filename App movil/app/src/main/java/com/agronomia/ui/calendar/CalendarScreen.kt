@@ -107,7 +107,7 @@ internal fun CanvasTasksScreen(
                         .size(44.dp)
                         .clip(CircleShape)
                         .background(
-                            if (highContrast) Color(0xFF002855)
+                            if (highContrast) Color(0xFF0E3A1A)
                             else MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                         )
                         .then(
@@ -119,7 +119,7 @@ internal fun CanvasTasksScreen(
                     Icon(
                         imageVector = Icons.Filled.DateRange,
                         contentDescription = null,
-                        tint = if (highContrast) Color(0xFFFFEA00) else MaterialTheme.colorScheme.primary,
+                        tint = if (highContrast) Color(0xFF8CE338) else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -152,7 +152,7 @@ internal fun CanvasTasksScreen(
                             Icon(
                                 imageVector = Icons.Filled.Refresh,
                                 contentDescription = "Sincronizar",
-                                tint = if (highContrast) Color(0xFF002855) else MaterialTheme.colorScheme.primary
+                                tint = if (highContrast) Color(0xFF0E3A1A) else MaterialTheme.colorScheme.primary
                             )
                         }
                     }
@@ -269,7 +269,7 @@ private fun CanvasConnectForm(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(
-                        if (highContrast) Color(0xFFE4ECF7)
+                        if (highContrast) Color(0xFFE8F5E9)
                         else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                     )
                     .border(
@@ -284,7 +284,7 @@ private fun CanvasConnectForm(
                         text = "¿Cómo obtener tu token en Canvas?",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
-                        color = if (highContrast) Color(0xFF002855) else MaterialTheme.colorScheme.primary
+                        color = if (highContrast) Color(0xFF0E3A1A) else MaterialTheme.colorScheme.primary
                     )
                     Text(
                         text = "1. Entra a tu Canvas (tecsup.instructure.com) desde el navegador.\n" +
@@ -361,8 +361,8 @@ private fun CanvasConnectForm(
                 shape = RoundedCornerShape(12.dp),
                 colors = if (highContrast) {
                     ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF002855),
-                        contentColor = Color(0xFFFFEA00)
+                        containerColor = Color(0xFF0E3A1A),
+                        contentColor = Color(0xFF8CE338)
                     )
                 } else {
                     ButtonDefaults.buttonColors()
@@ -398,7 +398,7 @@ private fun CanvasConnectedHeader(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.outlinedCardColors(
-            containerColor = if (highContrast) Color(0xFFE4ECF7) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+            containerColor = if (highContrast) Color(0xFFE8F5E9) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
         ),
         border = BorderStroke(
             width = if (highContrast) 2.dp else 1.dp,
@@ -424,7 +424,7 @@ private fun CanvasConnectedHeader(
                         text = "Conectado a Canvas Tecsup",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = if (highContrast) Color(0xFF002855) else MaterialTheme.colorScheme.primary
+                        color = if (highContrast) Color(0xFF0E3A1A) else MaterialTheme.colorScheme.primary
                     )
                 }
                 Spacer(modifier = Modifier.height(2.dp))
@@ -503,7 +503,7 @@ private fun DateStripSelector(
                 val dayOfMonth = date.dayOfMonth.toString()
 
                 val containerBg = when {
-                    isSelected && highContrast -> Color(0xFF002855)
+                    isSelected && highContrast -> Color(0xFF0E3A1A)
                     isSelected && !highContrast -> MaterialTheme.colorScheme.primary
                     !isSelected && highContrast -> Color(0xFFFFFFFF)
                     else -> MaterialTheme.colorScheme.surface
@@ -558,9 +558,9 @@ private fun DateStripSelector(
                                     .size(6.dp)
                                     .clip(CircleShape)
                                     .background(
-                                        if (isSelected && highContrast) Color(0xFFFFEA00)
+                                        if (isSelected && highContrast) Color(0xFF8CE338)
                                         else if (isSelected) MaterialTheme.colorScheme.onPrimary
-                                        else if (highContrast) Color(0xFF002855)
+                                        else if (highContrast) Color(0xFF0E3A1A)
                                         else MaterialTheme.colorScheme.primary
                                     )
                             )
@@ -670,7 +670,7 @@ private fun UpcomingEventsSection(
             Icon(
                 imageVector = Icons.Filled.Notifications,
                 contentDescription = null,
-                tint = if (highContrast) Color(0xFF002855) else MaterialTheme.colorScheme.primary,
+                tint = if (highContrast) Color(0xFF0E3A1A) else MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
             )
             Text(
@@ -724,7 +724,7 @@ private fun CanvasEventCard(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
                         .background(
-                            if (highContrast) Color(0xFF002855) else badgeColor.copy(alpha = 0.14f)
+                            if (highContrast) Color(0xFF0E3A1A) else badgeColor.copy(alpha = 0.14f)
                         )
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
@@ -732,7 +732,7 @@ private fun CanvasEventCard(
                         text = item.type.label,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = if (highContrast) Color(0xFFFFEA00) else badgeColor
+                        color = if (highContrast) Color(0xFF8CE338) else badgeColor
                     )
                 }
 
@@ -800,7 +800,7 @@ private fun CanvasEventCard(
                         text = "Abrir en Canvas ↗",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = if (highContrast) Color(0xFF002855) else MaterialTheme.colorScheme.primary,
+                        color = if (highContrast) Color(0xFF0E3A1A) else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.clickable {
                             try {
                                 uriHandler.openUri(item.htmlUrl)

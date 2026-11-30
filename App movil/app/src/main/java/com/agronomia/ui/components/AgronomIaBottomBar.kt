@@ -150,9 +150,8 @@ val bottomNavItems = listOf(
 /**
  * Barra de navegación inferior flotante personalizada estilo Material Design 3 Expressive.
  *
- * Se adapta al modo de Alto Contraste cambiando la píldora activa y los íconos a la paleta
- * de alto contraste de Canvas Tecsup, y mantiene 1 sola línea por etiqueta para no alterar
- * la estructura visual en ningún tamaño de fuente.
+ * Se adapta al modo de Alto Contraste usando la paleta botánica de alto contraste de Agronom-IA,
+ * y mantiene 1 sola línea por etiqueta para no alterar la estructura visual en ningún tamaño de fuente.
  */
 @Composable
 fun AgronomIaBottomBar(
@@ -179,12 +178,12 @@ fun AgronomIaBottomBar(
         ) {
             bottomNavItems.forEachIndexed { index, item ->
                 val isSelected = selectedIndex == index
-                val accent = if (highContrast) Color(0xFF002855) else MaterialTheme.colorScheme.primary
+                val accent = if (highContrast) Color(0xFF0E3A1A) else MaterialTheme.colorScheme.primary
                 Column(
                     modifier = Modifier.weight(1f).clickable { onItemSelected(index) }
                         .background(
                             color = if (isSelected) {
-                                if (highContrast) Color(0xFFFFEA00) else MaterialTheme.colorScheme.primaryContainer
+                                if (highContrast) Color(0xFF8CE338) else MaterialTheme.colorScheme.primaryContainer
                             } else Color.Transparent,
                             shape = RoundedCornerShape(20.dp)
                         ).padding(horizontal = 2.dp, vertical = 5.dp),

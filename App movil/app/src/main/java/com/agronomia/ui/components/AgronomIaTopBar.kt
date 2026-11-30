@@ -91,12 +91,12 @@ fun AgronomIaTopBar(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     val circleBg = if (highContrast) {
-                        Color(0xFF002855)
+                        Color(0xFF0E3A1A)
                     } else {
                         Color(0xFF2E7D32).copy(alpha = 0.15f)
                     }
                     val iconTint = if (highContrast) {
-                        Color(0xFFFFEA00)
+                        Color(0xFF8CE338)
                     } else {
                         Color(0xFF1B5E20)
                     }
@@ -134,7 +134,7 @@ fun AgronomIaTopBar(
                             text = "TECSUP",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (highContrast) FontWeight.Bold else FontWeight.SemiBold,
-                            color = if (highContrast) Color(0xFF002855) else Color(0xFF003366)
+                            color = if (highContrast) Color(0xFF0E3A1A) else Color(0xFF003366)
                         )
                     }
                 }

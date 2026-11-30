@@ -1,7 +1,7 @@
 # Progreso
 ## Estado actual
 - Rama: `codex/mobile-auth-register` (base `df3f95c`).
-- Android: acceso y registro integrados con la API; el alta inicia sesión automáticamente.
+- Android: alto contraste adaptado a la identidad botánica (verde bosque y brote, WCAG AAA).
 ## Hecho
 - Spring sirve la API de usuario y Django la de administración.
 - Flyway aplicó V2 y V3 en MySQL 8.4 descartable.

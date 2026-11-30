@@ -59,7 +59,7 @@ import com.agronomia.ui.theme.LocalAccessibilityState
  *
  * Controles incluidos:
  * 1. Selector de modo de tamaño de fuente: Pequeño, Mediano o Grande sin alterar la estructura visual.
- * 2. Modo de Alto Contraste (estilo Canvas de Tecsup): transforma completamente la paleta de colores
+ * 2. Modo de Alto Contraste (paleta botánica de Agronom-IA): transforma completamente la paleta de colores
  *    de todos los textos, contenedores, bordes y botones de la aplicación.
  */
 @Composable
@@ -97,7 +97,7 @@ fun SettingsScreen(
                         .size(44.dp)
                         .clip(CircleShape)
                         .background(
-                            if (highContrast) Color(0xFF002855)
+                            if (highContrast) Color(0xFF0E3A1A)
                             else MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                         )
                         .then(
@@ -109,7 +109,7 @@ fun SettingsScreen(
                     Icon(
                         imageVector = Icons.Filled.Settings,
                         contentDescription = null,
-                        tint = if (highContrast) Color(0xFFFFEA00) else MaterialTheme.colorScheme.primary,
+                        tint = if (highContrast) Color(0xFF8CE338) else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -137,7 +137,7 @@ fun SettingsScreen(
                 }
             )
 
-            // 2. Control de Modo de Alto Contraste (Estilo Canvas Tecsup)
+            // 2. Control de Modo de Alto Contraste (Paleta Botánica Agronom-IA)
             HighContrastCard(
                 enabled = highContrast,
                 onToggle = { enabled ->
@@ -156,8 +156,8 @@ fun SettingsScreen(
                 ),
                 colors = if (highContrast) {
                     ButtonDefaults.outlinedButtonColors(
-                        containerColor = Color(0xFFE4ECF7),
-                        contentColor = Color(0xFF000000)
+                        containerColor = Color(0xFFE8F5E9),
+                        contentColor = Color(0xFF0E3A1A)
                     )
                 } else {
                     ButtonDefaults.outlinedButtonColors()
@@ -214,7 +214,7 @@ private fun FontScaleCard(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .background(
-                            if (highContrast) Color(0xFF002855)
+                            if (highContrast) Color(0xFF0E3A1A)
                             else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                         )
                         .padding(horizontal = 10.dp, vertical = 4.dp)
@@ -223,7 +223,7 @@ private fun FontScaleCard(
                         text = currentMode.label,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = if (highContrast) Color(0xFFFFEA00) else MaterialTheme.colorScheme.primary
+                        color = if (highContrast) Color(0xFF8CE338) else MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -245,9 +245,9 @@ private fun FontScaleCard(
                 FontScaleMode.entries.forEach { mode ->
                     val selected = mode == currentMode
                     val containerBg = when {
-                        selected && highContrast -> Color(0xFF002855)
+                        selected && highContrast -> Color(0xFF0E3A1A)
                         selected && !highContrast -> MaterialTheme.colorScheme.primary
-                        !selected && highContrast -> Color(0xFFE4ECF7)
+                        !selected && highContrast -> Color(0xFFE8F5E9)
                         else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                     }
                     val contentColor = when {
@@ -287,7 +287,7 @@ private fun FontScaleCard(
                                 text = "Aa",
                                 fontSize = sampleSp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = if (selected && highContrast) Color(0xFFFFEA00) else contentColor
+                                color = if (selected && highContrast) Color(0xFF8CE338) else contentColor
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
@@ -324,7 +324,7 @@ private fun HighContrastCard(
             .clickable(role = Role.Switch) { onToggle(!enabled) },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.outlinedCardColors(
-            containerColor = if (enabled) Color(0xFFE4ECF7) else MaterialTheme.colorScheme.surface
+            containerColor = if (enabled) Color(0xFFE8F5E9) else MaterialTheme.colorScheme.surface
         ),
         border = BorderStroke(
             width = if (enabled) 2.dp else 1.dp,
@@ -345,7 +345,7 @@ private fun HighContrastCard(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Cambia completamente la paleta de colores de textos, bordes y botones (estilo Canvas Tecsup).",
+                        text = "Cambia completamente la paleta de colores de textos, bordes y botones (paleta botánica de alto contraste de Agronom-IA).",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -360,14 +360,14 @@ private fun HighContrastCard(
                                 imageVector = Icons.Filled.Check,
                                 contentDescription = null,
                                 modifier = Modifier.size(SwitchDefaults.IconSize),
-                                tint = Color(0xFF002855)
+                                tint = Color(0xFF0E3A1A)
                             )
                         }
                     } else null,
                     colors = if (enabled) {
                         SwitchDefaults.colors(
-                            checkedThumbColor = Color(0xFFFFEA00),
-                            checkedTrackColor = Color(0xFF002855),
+                            checkedThumbColor = Color(0xFF8CE338),
+                            checkedTrackColor = Color(0xFF0E3A1A),
                             checkedBorderColor = Color(0xFF000000)
                         )
                     } else {
@@ -391,7 +391,7 @@ private fun HighContrastCard(
                     modifier = Modifier
                         .size(12.dp)
                         .clip(CircleShape)
-                        .background(if (enabled) Color(0xFF002855) else Color(0xFF2E7D32))
+                        .background(if (enabled) Color(0xFF0E3A1A) else Color(0xFF2E7D32))
                         .then(
                             if (enabled) Modifier.border(1.5.dp, Color.Black, CircleShape)
                             else Modifier
@@ -399,7 +399,7 @@ private fun HighContrastCard(
                 )
                 Text(
                     text = if (enabled) {
-                        "Paleta activa: Alto Contraste Canvas Tecsup (Azul Marino / Negro / Amarillo)"
+                        "Paleta activa: Alto Contraste Agronom-IA (Verde Bosque / Negro / Brote Planta)"
                     } else {
                         "Paleta activa: Estándar Botánica Agronom-IA (Verde Natural)"
                     },

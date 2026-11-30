@@ -701,7 +701,7 @@ private fun CandidateCard(
 @Composable
 private fun GeneralTipsCard() {
     val highContrast = LocalAccessibilityState.current.highContrast
-    val accent = if (highContrast) Color(0xFF002855) else Color(0xFF2E7D32)
+    val accent = if (highContrast) Color(0xFF0E3A1A) else Color(0xFF2E7D32)
     val tips = listOf(
         "Riega cuando el sustrato esté seco al tacto y evita encharcar la maceta.",
         "Dale luz natural abundante y protégela de corrientes de aire fuertes.",
@@ -713,7 +713,7 @@ private fun GeneralTipsCard() {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.outlinedCardColors(
-            containerColor = if (highContrast) Color(0xFFE4ECF7) else accent.copy(alpha = 0.08f)
+            containerColor = if (highContrast) Color(0xFFE8F5E9) else accent.copy(alpha = 0.08f)
         ),
         border = BorderStroke(
             width = if (highContrast) 2.dp else 1.dp,
@@ -755,7 +755,7 @@ private fun SectionCard(
 ) {
     if (section.body.isBlank()) return
     val highContrast = LocalAccessibilityState.current.highContrast
-    val accent = if (highContrast) Color(0xFF002855) else categoryAccent(section.key)
+    val accent = if (highContrast) Color(0xFF0E3A1A) else categoryAccent(section.key)
 
     Spacer(modifier = Modifier.height(12.dp))
     OutlinedCard(
@@ -781,7 +781,7 @@ private fun SectionCard(
             Spacer(modifier = Modifier.height(8.dp))
             val highlightStyle = SpanStyle(
                 color = accent,
-                background = if (highContrast) Color(0xFFFFEA00) else Color.Transparent,
+                background = if (highContrast) Color(0xFF8CE338) else Color.Transparent,
                 fontWeight = FontWeight.Bold,
                 textDecoration = TextDecoration.Underline
             )
@@ -844,11 +844,11 @@ private fun MaterialChip(item: MaterialItem, accent: Color) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (highContrast) Color(0xFFE4ECF7) else accent.copy(alpha = 0.14f)
+            containerColor = if (highContrast) Color(0xFFE8F5E9) else accent.copy(alpha = 0.14f)
         ),
         border = BorderStroke(
             width = if (highContrast) 2.dp else 1.dp,
-            color = if (highContrast) Color(0xFF002855) else accent.copy(alpha = 0.30f)
+            color = if (highContrast) Color(0xFF0E3A1A) else accent.copy(alpha = 0.30f)
         )
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
