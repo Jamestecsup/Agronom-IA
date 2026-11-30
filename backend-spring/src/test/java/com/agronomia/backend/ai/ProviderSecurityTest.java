@@ -37,6 +37,18 @@ class ProviderSecurityTest {
         assertThatThrownBy(() -> local.validate("http://[fd00:ec2::254]/v1")).isInstanceOf(ApiException.class);
         assertThatThrownBy(() -> local.validate("https://168.63.129.16/v1")).isInstanceOf(ApiException.class);
         assertThat(local.validate("http://127.0.0.1:9090/v1").host()).isEqualTo("127.0.0.1");
+
+        var whitelisted = new ProviderTarget(false, "192.168.17.11");
+        var targetWithRoot = whitelisted.validate("http://192.168.17.11:3000");
+        assertThat(targetWithRoot.base()).isEqualTo("http://192.168.17.11:3000/api/v1");
+        assertThat(targetWithRoot.host()).isEqualTo("192.168.17.11");
+
+        var targetWithPath = whitelisted.validate("http://192.168.17.11:3000/api/v1");
+        assertThat(targetWithPath.base()).isEqualTo("http://192.168.17.11:3000/api/v1");
+
+        // Otros hosts privados no permitidos explícitamente siguen siendo rechazados
+        assertThatThrownBy(() -> whitelisted.validate("http://192.168.1.1/v1")).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> whitelisted.validate("http://10.0.0.1/v1")).isInstanceOf(ApiException.class);
     }
 
     @Test

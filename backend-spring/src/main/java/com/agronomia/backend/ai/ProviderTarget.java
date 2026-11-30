@@ -10,13 +10,29 @@ import java.net.URI;
 import java.net.UnknownHostException;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Component
 final class ProviderTarget {
     private final boolean localDevelopment;
+    private final Set<String> allowedHosts;
 
-    ProviderTarget(@Value("${AI_ALLOW_PRIVATE_HOSTS:false}") boolean localDevelopment) {
+    ProviderTarget(@Value("${AI_ALLOW_PRIVATE_HOSTS:false}") boolean localDevelopment,
+                   @Value("${AI_ALLOWED_HOSTS:}") String allowedHosts) {
         this.localDevelopment = localDevelopment;
+        this.allowedHosts = allowedHosts == null || allowedHosts.isBlank() ? Set.of() :
+                Arrays.stream(allowedHosts.split(","))
+                        .map(String::trim)
+                        .map(s -> s.replaceFirst("^https?://", ""))
+                        .map(s -> s.split("[:/]")[0])
+                        .map(s -> s.toLowerCase(Locale.ROOT))
+                        .filter(s -> !s.isEmpty())
+                        .collect(Collectors.toUnmodifiableSet());
+    }
+
+    ProviderTarget(boolean localDevelopment) {
+        this(localDevelopment, "");
     }
 
     Target validate(String base) {
@@ -29,13 +45,19 @@ final class ProviderTarget {
                     || !path.matches("(?:/[a-zA-Z0-9_-]+)*/?")) throw invalid();
             host = host.replace("[", "").replace("]", "").toLowerCase(Locale.ROOT);
             if (host.contains("%") || host.endsWith(".") || host.endsWith(".local") || host.endsWith(".internal")) throw invalid();
+            boolean explicitlyAllowed = allowedHosts.contains(host);
             boolean http = "http".equalsIgnoreCase(uri.getScheme());
-            if (!"https".equalsIgnoreCase(uri.getScheme()) && !(http && localDevelopment)) throw invalid();
+            if (!"https".equalsIgnoreCase(uri.getScheme()) && !(http && (localDevelopment || explicitlyAllowed))) throw invalid();
             InetAddress[] resolved = InetAddress.getAllByName(host);
             if (resolved.length == 0 || Arrays.stream(resolved).anyMatch(ip ->
-                    !publicAddress(ip) && !(localDevelopment && localAddress(ip)))) throw invalid();
-            if (http && Arrays.stream(resolved).anyMatch(ip -> !localAddress(ip))) throw invalid();
-            return new Target(base.replaceFirst("/+$", ""), host, resolved);
+                    !publicAddress(ip) && !(localDevelopment && localAddress(ip)) && !explicitlyAllowed)) throw invalid();
+            if (http && Arrays.stream(resolved).anyMatch(ip -> !localAddress(ip) && !explicitlyAllowed)) throw invalid();
+
+            String normalizedBase = base.replaceFirst("/+$", "");
+            if (explicitlyAllowed && (path == null || path.isEmpty() || "/".equals(path))) {
+                normalizedBase = normalizedBase + "/api/v1";
+            }
+            return new Target(normalizedBase, host, resolved);
         } catch (IllegalArgumentException | UnknownHostException e) {
             throw invalid();
         }

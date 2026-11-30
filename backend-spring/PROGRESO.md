@@ -1,8 +1,9 @@
 # Progreso
 ## Estado actual
 - Rama: `codex/mobile-auth-register` rebasada sobre `main` (incluye M3 Expressive en Android).
-- `iniciar-Agronom-IA.bat` arranca MySQL 8.4, 2 backends, 2 webs y asegura usuarios demo.
-- Cuentas demo pobladas en MySQL 8: admin (admin) y agricultor (user). Login verificado.
+- Main local sincronizado con origin/main (commit d3bd02c).
+- Spring Boot soporta AI_ALLOWED_HOSTS: permite http://192.168.17.11:3000 de forma selectiva sin abrir todas las redes privadas.
+- Proveedores públicos (Gemini, OpenAI, Nemotron) siguen funcionando con HTTPS. Cuentas demo verificadas.
 ## Hecho
 - Spring sirve la API de usuario y Django la de administración.
 - Flyway aplicó V2 y V3 en MySQL 8.4 descartable.

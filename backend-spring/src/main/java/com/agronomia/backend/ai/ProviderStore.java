@@ -181,7 +181,8 @@ class ProviderStore {
         String name = field(input, "name", 80, existing == null ? "" : existing.name());
         String base = field(input, "base_url", 500, existing == null ? "" : existing.base());
         String model = field(input, "model", 160, existing == null ? "" : existing.model());
-        targets.validate(base);
+        var target = targets.validate(base);
+        base = target.base();
         int context = integer(input, "context_window", 1024, 262144, existing == null ? DEFAULT_CONTEXT : existing.context());
         int output = integer(input, "max_output_tokens", 128, Math.min(8192, context / 2),
                 existing == null ? Math.min(DEFAULT_OUTPUT, context / 2) : Math.min(existing.output(), context / 2));
