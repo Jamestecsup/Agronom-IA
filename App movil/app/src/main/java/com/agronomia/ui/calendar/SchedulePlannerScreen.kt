@@ -2,12 +2,13 @@ package com.agronomia.ui.calendar
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -24,21 +26,22 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,14 +54,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.agronomia.data.remote.CarePlanTaskDto
 import com.agronomia.data.remote.WeeklyClassDto
 import com.agronomia.ui.components.AgronomIaTopBar
+import com.agronomia.ui.components.EcoLeafIcon
+import com.agronomia.ui.theme.AgronomIaTheme
+import com.agronomia.ui.theme.ExpressiveCorners
+import com.agronomia.ui.theme.ExpressiveCorners.nestedRadius
+import com.agronomia.ui.theme.LocalAccessibilityState
 import java.time.LocalTime
 
 private val weekDays = listOf("", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
@@ -66,13 +72,67 @@ private val weekDays = listOf("", "Lunes", "Martes", "Miércoles", "Jueves", "Vi
 @Composable
 fun CalendarScreen() {
     var selectedTab by remember { mutableIntStateOf(0) }
-    Column(Modifier.fillMaxSize()) {
-        AgronomIaTopBar()
-        TabRow(selectedTabIndex = selectedTab) {
-            Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Horario semanal") })
-            Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Tareas Canvas") })
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+    ) {
+        AgronomIaTopBar(
+            title = "Calendario",
+            subtitle = if (selectedTab == 0) "Horario semanal y cuidados" else "Entregas de Canvas LMS"
+        )
+        TabRow(
+            selectedTabIndex = selectedTab,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.primary,
+            indicator = { tabPositions ->
+                if (selectedTab in tabPositions.indices) {
+                    TabRowDefaults.PrimaryIndicator(
+                        modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                        height = 3.dp,
+                        shape = RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
+                    )
+                }
+            }
+        ) {
+            Tab(
+                selected = selectedTab == 0,
+                onClick = { selectedTab = 0 },
+                selectedContentColor = MaterialTheme.colorScheme.primary,
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = {
+                    Text(
+                        text = "Horario semanal",
+                        style = if (selectedTab == 0) {
+                            AgronomIaTheme.emphasizedTypography.titleSmall
+                        } else {
+                            MaterialTheme.typography.titleSmall
+                        }
+                    )
+                }
+            )
+            Tab(
+                selected = selectedTab == 1,
+                onClick = { selectedTab = 1 },
+                selectedContentColor = MaterialTheme.colorScheme.primary,
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = {
+                    Text(
+                        text = "Tareas Canvas",
+                        style = if (selectedTab == 1) {
+                            AgronomIaTheme.emphasizedTypography.titleSmall
+                        } else {
+                            MaterialTheme.typography.titleSmall
+                        }
+                    )
+                }
+            )
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        ) {
             if (selectedTab == 0) SchedulePlannerScreen()
             else CanvasTasksScreen()
         }
@@ -82,6 +142,7 @@ fun CalendarScreen() {
 @Composable
 private fun SchedulePlannerScreen(viewModel: WeeklyScheduleViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsState()
+    val highContrast = LocalAccessibilityState.current.highContrast
     val context = LocalContext.current
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(viewModel::importPdf)
@@ -97,158 +158,405 @@ private fun SchedulePlannerScreen(viewModel: WeeklyScheduleViewModel = viewModel
     }
 
     Column(
-        Modifier
+        modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Filled.DateRange, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Mi horario semanal", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("Clases oficiales y cuidados recomendados para tus plantas", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
-                    if (state.isLoading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.Filled.Refresh, contentDescription = "Actualizar horario")
+        // Cabecera de sección
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Surface(
+                modifier = Modifier.size(48.dp),
+                shape = RoundedCornerShape(
+                    topStart = ExpressiveCorners.Large,
+                    topEnd = ExpressiveCorners.ExtraSmall,
+                    bottomEnd = ExpressiveCorners.Large,
+                    bottomStart = ExpressiveCorners.Large
+                ),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Filled.DateRange,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
-
-            state.error?.let { MessageCard(it, isError = true) }
-            state.notice?.let { MessageCard(it, isError = false) }
-
-            if (state.isLoading) {
-                Box(Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            } else {
-                if (state.editingClasses != null) {
-                    ScheduleReviewSection(
-                        classes = state.editingClasses.orEmpty(),
-                        saving = state.isSaving,
-                        onUpdate = viewModel::updateEditingClass,
-                        onRemove = viewModel::removeEditingClass,
-                        onAdd = viewModel::addEditingClass,
-                        onCancel = viewModel::cancelImport,
-                        onConfirm = viewModel::confirmSchedule
-                    )
-                } else if (state.classes.isEmpty()) {
-                    OutlinedCard(shape = RoundedCornerShape(18.dp)) {
-                        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("Sube el PDF oficial de tu horario", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text(
-                                "Analizaremos el texto y la grilla visual para detectar días y horas. Podrás corregir los bloques antes de guardarlos. El PDF se elimina cuando confirmes el horario.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Button(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }, enabled = !state.isUploading, modifier = Modifier.fillMaxWidth()) {
-                                if (state.isUploading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                                else Icon(Icons.Filled.Add, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text(if (state.isUploading) "Analizando horario…" else "Seleccionar PDF")
-                            }
-                        }
-                    }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Mi horario semanal",
+                    style = AgronomIaTheme.emphasizedTypography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "Clases oficiales y cuidados recomendados para tus plantas",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            FilledTonalIconButton(
+                onClick = viewModel::refresh,
+                enabled = !state.isLoading
+            ) {
+                if (state.isLoading) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }, enabled = !state.isUploading, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.Add, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text(if (state.isUploading) "Analizando…" else "Cambiar horario")
-                        }
-                        OutlinedButton(onClick = { pdfSaver.launch("Horario_semanal_AgronomIA.pdf") }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.DateRange, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Exportar PDF")
-                        }
-                    }
-                    WeeklyClassesSection(state.classes)
-                    CarePlanSection(
-                        savedTasks = state.careTasks,
-                        draftTasks = state.draftCareTasks,
-                        classes = state.classes,
-                        isGenerating = state.isGenerating,
-                        isSaving = state.isSaving,
-                        onGenerate = viewModel::generateCarePlan,
-                        onUpdateDraft = viewModel::updateDraftTask,
-                        onRemoveDraft = viewModel::removeDraftTask,
-                        onConfirm = viewModel::confirmCarePlan,
-                        onReschedule = viewModel::reschedule,
-                        onDelete = viewModel::deleteCareTask
-                    )
+                    Icon(Icons.Filled.Refresh, contentDescription = "Actualizar horario")
                 }
             }
         }
+
+        state.error?.let { MessageCard(it, isError = true) }
+        state.notice?.let { MessageCard(it, isError = false) }
+
+        if (state.isLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        } else {
+            if (state.editingClasses != null) {
+                ScheduleReviewSection(
+                    classes = state.editingClasses.orEmpty(),
+                    saving = state.isSaving,
+                    highContrast = highContrast,
+                    onUpdate = viewModel::updateEditingClass,
+                    onRemove = viewModel::removeEditingClass,
+                    onAdd = viewModel::addEditingClass,
+                    onCancel = viewModel::cancelImport,
+                    onConfirm = viewModel::confirmSchedule
+                )
+            } else if (state.classes.isEmpty()) {
+                // Hero card para subir el PDF del horario
+                Surface(
+                    shape = RoundedCornerShape(ExpressiveCorners.ExtraLarge),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = if (highContrast) BorderStroke(2.dp, MaterialTheme.colorScheme.outline) else null,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Text(
+                            text = "Sube el PDF oficial de tu horario",
+                            style = AgronomIaTheme.emphasizedTypography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Analizaremos el texto y la grilla visual para detectar días y horas. Podrás corregir los bloques antes de guardarlos. El PDF se elimina cuando confirmes el horario.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Button(
+                            onClick = { pdfPicker.launch(arrayOf("application/pdf")) },
+                            enabled = !state.isUploading,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp),
+                            shape = ExpressiveCorners.Full
+                        ) {
+                            if (state.isUploading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            } else {
+                                Icon(Icons.Filled.Add, contentDescription = null)
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (state.isUploading) "Analizando horario…" else "Seleccionar PDF",
+                                style = AgronomIaTheme.emphasizedTypography.labelLarge
+                            )
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedButton(
+                        onClick = { pdfPicker.launch(arrayOf("application/pdf")) },
+                        enabled = !state.isUploading,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = ExpressiveCorners.Full
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = if (state.isUploading) "Analizando…" else "Cambiar horario",
+                            style = AgronomIaTheme.emphasizedTypography.labelLarge
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { pdfSaver.launch("Horario_semanal_AgronomIA.pdf") },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = ExpressiveCorners.Full
+                    ) {
+                        Icon(Icons.Filled.DateRange, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "Exportar PDF",
+                            style = AgronomIaTheme.emphasizedTypography.labelLarge
+                        )
+                    }
+                }
+                WeeklyClassesSection(classes = state.classes, highContrast = highContrast)
+                CarePlanSection(
+                    savedTasks = state.careTasks,
+                    draftTasks = state.draftCareTasks,
+                    classes = state.classes,
+                    isGenerating = state.isGenerating,
+                    isSaving = state.isSaving,
+                    highContrast = highContrast,
+                    onGenerate = viewModel::generateCarePlan,
+                    onUpdateDraft = viewModel::updateDraftTask,
+                    onRemoveDraft = viewModel::removeDraftTask,
+                    onConfirm = viewModel::confirmCarePlan,
+                    onReschedule = viewModel::reschedule,
+                    onDelete = viewModel::deleteCareTask
+                )
+            }
+        }
     }
+}
 
 @Composable
 private fun ScheduleReviewSection(
     classes: List<WeeklyClassDto>,
     saving: Boolean,
+    highContrast: Boolean,
     onUpdate: (Int, (WeeklyClassDto) -> WeeklyClassDto) -> Unit,
     onRemove: (Int) -> Unit,
     onAdd: () -> Unit,
     onCancel: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Revisa los bloques detectados", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("Corrige los nombres, días u horas si la IA leyó mal alguna celda.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val cardRadius = ExpressiveCorners.LargeIncreased // 20dp
+    val fieldShape = RoundedCornerShape(ExpressiveCorners.Medium) // 12dp
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = "Revisa los bloques detectados",
+            style = AgronomIaTheme.emphasizedTypography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = "Corrige los nombres, días u horas si la IA leyó mal alguna celda.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         classes.forEachIndexed { index, block ->
-            OutlinedCard(shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(
+                shape = RoundedCornerShape(cardRadius),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = if (highContrast) BorderStroke(2.dp, MaterialTheme.colorScheme.outline) else null,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Bloque ${index + 1}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { onRemove(index) }) { Icon(Icons.Filled.Delete, contentDescription = "Quitar bloque") }
+                        Text(
+                            text = "Bloque ${index + 1}",
+                            style = AgronomIaTheme.emphasizedTypography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = { onRemove(index) }) {
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = "Quitar bloque",
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                     OutlinedTextField(
                         value = block.courseName,
                         onValueChange = { value -> onUpdate(index) { it.copy(courseName = value) } },
-                        label = { Text("Curso") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                        label = { Text("Curso") },
+                        singleLine = true,
+                        shape = fieldShape,
+                        modifier = Modifier.fillMaxWidth()
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = block.courseCode,
                             onValueChange = { value -> onUpdate(index) { it.copy(courseCode = value) } },
-                            label = { Text("Código") }, singleLine = true, modifier = Modifier.weight(1f)
+                            label = { Text("Código") },
+                            singleLine = true,
+                            shape = fieldShape,
+                            modifier = Modifier.weight(1f)
                         )
-                        DaySelector(block.dayOfWeek, Modifier.weight(1.2f)) { value -> onUpdate(index) { it.copy(dayOfWeek = value) } }
+                        DaySelector(block.dayOfWeek, Modifier.weight(1.2f)) { value ->
+                            onUpdate(index) { it.copy(dayOfWeek = value) }
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(value = block.startTime, onValueChange = { value -> onUpdate(index) { it.copy(startTime = value) } }, label = { Text("Inicio HH:mm") }, singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(value = block.endTime, onValueChange = { value -> onUpdate(index) { it.copy(endTime = value) } }, label = { Text("Fin HH:mm") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(
+                            value = block.startTime,
+                            onValueChange = { value -> onUpdate(index) { it.copy(startTime = value) } },
+                            label = { Text("Inicio HH:mm") },
+                            singleLine = true,
+                            shape = fieldShape,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = block.endTime,
+                            onValueChange = { value -> onUpdate(index) { it.copy(endTime = value) } },
+                            label = { Text("Fin HH:mm") },
+                            singleLine = true,
+                            shape = fieldShape,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
-                    if (block.section.isNotBlank()) OutlinedTextField(value = block.section, onValueChange = { value -> onUpdate(index) { it.copy(section = value) } }, label = { Text("Sección") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    if (block.section.isNotBlank()) {
+                        OutlinedTextField(
+                            value = block.section,
+                            onValueChange = { value -> onUpdate(index) { it.copy(section = value) } },
+                            label = { Text("Sección") },
+                            singleLine = true,
+                            shape = fieldShape,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
         }
-        OutlinedButton(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Filled.Add, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("Agregar bloque de clase")
+        OutlinedButton(
+            onClick = onAdd,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = ExpressiveCorners.Full
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Agregar bloque de clase")
         }
-        Button(onClick = onConfirm, enabled = classes.isNotEmpty() && !saving, modifier = Modifier.fillMaxWidth()) {
-            if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            else Text("Confirmar horario y eliminar PDF")
+        Button(
+            onClick = onConfirm,
+            enabled = classes.isNotEmpty() && !saving,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = ExpressiveCorners.Full
+        ) {
+            if (saving) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+            } else {
+                Text(
+                    text = "Confirmar horario y eliminar PDF",
+                    style = AgronomIaTheme.emphasizedTypography.labelLarge
+                )
+            }
         }
-        TextButton(onClick = onCancel, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Cancelar importación") }
+        TextButton(
+            onClick = onCancel,
+            enabled = !saving,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Cancelar importación")
+        }
     }
 }
 
 @Composable
-private fun WeeklyClassesSection(classes: List<WeeklyClassDto>) {
+private fun WeeklyClassesSection(
+    classes: List<WeeklyClassDto>,
+    highContrast: Boolean
+) {
+    val cardCorner = ExpressiveCorners.Large // 16dp
+    val timeCorner = nestedRadius(cardCorner, 6.dp) // 10dp
+
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Clases oficiales", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(
+            text = "Clases oficiales",
+            style = AgronomIaTheme.emphasizedTypography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
         for (day in 1..7) {
             val blocks = classes.filter { it.dayOfWeek == day }.sortedBy { it.startTime }
             if (blocks.isEmpty()) continue
-            Text(weekDays[day], style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Surface(
+                shape = ExpressiveCorners.Full,
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Text(
+                    text = weekDays[day],
+                    style = AgronomIaTheme.emphasizedTypography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                )
+            }
             blocks.forEach { block ->
-                OutlinedCard(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${block.startTime}\n${block.endTime}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                        Column(Modifier.weight(1f)) {
-                            Text(block.courseName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                            Text(listOf(block.courseCode, block.section).filter(String::isNotBlank).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Surface(
+                    shape = RoundedCornerShape(cardCorner),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = if (highContrast) BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline) else null,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(timeCorner),
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Text(
+                                text = "${block.startTime}\n${block.endTime}",
+                                style = AgronomIaTheme.emphasizedTypography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = block.courseName,
+                                style = AgronomIaTheme.emphasizedTypography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            val meta = listOf(block.courseCode, block.section)
+                                .filter(String::isNotBlank)
+                                .joinToString(" · ")
+                            if (meta.isNotBlank()) {
+                                Text(
+                                    text = meta,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
@@ -264,6 +572,7 @@ private fun CarePlanSection(
     classes: List<WeeklyClassDto>,
     isGenerating: Boolean,
     isSaving: Boolean,
+    highContrast: Boolean,
     onGenerate: () -> Unit,
     onUpdateDraft: (Int, (CarePlanTaskDto) -> CarePlanTaskDto) -> Unit,
     onRemoveDraft: (Int) -> Unit,
@@ -271,39 +580,154 @@ private fun CarePlanSection(
     onReschedule: (CarePlanTaskDto) -> Unit,
     onDelete: (String) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        HorizontalDivider()
-        Text("Plan de cuidados", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("La IA usa la ficha de tus plantas y busca momentos sin clases. Las entregas de Canvas se mantienen aparte.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = EcoLeafIcon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = "Plan de cuidados",
+                style = AgronomIaTheme.emphasizedTypography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        Text(
+            text = "La IA usa la ficha de tus plantas y busca momentos sin clases. Las entregas de Canvas se mantienen aparte.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         if (draftTasks != null) {
-            if (draftTasks.isEmpty()) Text("No hay acciones sugeridas para revisar.", style = MaterialTheme.typography.bodyMedium)
-            draftTasks.forEachIndexed { index, task ->
-                CareTaskEditor(task, classes, onUpdate = { onUpdateDraft(index, it) }, onDelete = { onRemoveDraft(index) })
+            if (draftTasks.isEmpty()) {
+                Text(
+                    text = "No hay acciones sugeridas para revisar.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-            Button(onClick = onConfirm, enabled = draftTasks.isNotEmpty() && draftTasks.none { hasConflict(it.dayOfWeek, it.startTime, it.durationMinutes, classes) } && !isSaving, modifier = Modifier.fillMaxWidth()) {
-                if (isSaving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                else Text("Confirmar plan de cuidados")
+            draftTasks.forEachIndexed { index, task ->
+                CareTaskEditor(
+                    task = task,
+                    classes = classes,
+                    highContrast = highContrast,
+                    onUpdate = { onUpdateDraft(index, it) },
+                    onDelete = { onRemoveDraft(index) }
+                )
+            }
+            Button(
+                onClick = onConfirm,
+                enabled = draftTasks.isNotEmpty() && draftTasks.none {
+                    hasConflict(it.dayOfWeek, it.startTime, it.durationMinutes, classes)
+                } && !isSaving,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = ExpressiveCorners.Full
+            ) {
+                if (isSaving) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                } else {
+                    Text(
+                        text = "Confirmar plan de cuidados",
+                        style = AgronomIaTheme.emphasizedTypography.labelLarge
+                    )
+                }
             }
         } else {
-            if (savedTasks.isEmpty()) Text("Aún no hay un plan confirmado.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (savedTasks.isEmpty()) {
+                Text(
+                    text = "Aún no hay un plan confirmado.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             savedTasks.groupBy { it.dayOfWeek }.toSortedMap().forEach { (day, tasks) ->
-                Text(weekDays.getOrElse(day) { "Día" }, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Surface(
+                    shape = ExpressiveCorners.Full,
+                    color = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Text(
+                        text = weekDays.getOrElse(day) { "Día" },
+                        style = AgronomIaTheme.emphasizedTypography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    )
+                }
                 tasks.forEach { task ->
-                    OutlinedCard(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Surface(
+                        shape = RoundedCornerShape(ExpressiveCorners.Large),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = if (highContrast) BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline) else null,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text("${task.startTime} · ${task.plantName}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                                    Text(task.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "${task.startTime} · ${task.plantName}",
+                                        style = AgronomIaTheme.emphasizedTypography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = task.title,
+                                        style = AgronomIaTheme.emphasizedTypography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
                                 }
-                                TextButton(onClick = { onDelete(task.id) }) { Text("Quitar") }
+                                TextButton(onClick = { onDelete(task.id) }) {
+                                    Text("Quitar", color = MaterialTheme.colorScheme.error)
+                                }
                             }
-                            if (task.instructions.isNotBlank()) Text(task.instructions, style = MaterialTheme.typography.bodySmall)
+                            if (task.instructions.isNotBlank()) {
+                                Text(
+                                    text = task.instructions,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                             if (hasConflict(task, classes)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                                    Text("Cruce con una clase", color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                                    TextButton(onClick = { onReschedule(task) }) { Text("Reprogramar") }
+                                Surface(
+                                    shape = RoundedCornerShape(ExpressiveCorners.Medium),
+                                    color = MaterialTheme.colorScheme.errorContainer
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Warning,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = "Cruce con una clase",
+                                            style = AgronomIaTheme.emphasizedTypography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onErrorContainer,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        TextButton(onClick = { onReschedule(task) }) {
+                                            Text("Reprogramar")
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -311,9 +735,26 @@ private fun CarePlanSection(
                 }
             }
         }
-        FilledTonalButton(onClick = onGenerate, enabled = !isGenerating && !isSaving, modifier = Modifier.fillMaxWidth()) {
-            if (isGenerating) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            else Text(if (savedTasks.isEmpty()) "Generar propuesta con IA" else "Regenerar propuesta con IA")
+        FilledTonalButton(
+            onClick = onGenerate,
+            enabled = !isGenerating && !isSaving,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = ExpressiveCorners.Full
+        ) {
+            if (isGenerating) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            } else {
+                Text(
+                    text = if (savedTasks.isEmpty()) {
+                        "Generar propuesta con IA"
+                    } else {
+                        "Regenerar propuesta con IA"
+                    },
+                    style = AgronomIaTheme.emphasizedTypography.labelLarge
+                )
+            }
         }
     }
 }
@@ -322,24 +763,86 @@ private fun CarePlanSection(
 private fun CareTaskEditor(
     task: CarePlanTaskDto,
     classes: List<WeeklyClassDto>,
+    highContrast: Boolean,
     onUpdate: ((CarePlanTaskDto) -> CarePlanTaskDto) -> Unit,
     onDelete: () -> Unit
 ) {
-    OutlinedCard(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val fieldShape = RoundedCornerShape(ExpressiveCorners.Medium)
+    Surface(
+        shape = RoundedCornerShape(ExpressiveCorners.LargeIncreased),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = if (highContrast) BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline) else null,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(task.plantName, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = "Quitar cuidado") }
+                Text(
+                    text = task.plantName,
+                    style = AgronomIaTheme.emphasizedTypography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Filled.Delete,
+                        contentDescription = "Quitar cuidado",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
             }
-            OutlinedTextField(task.title, { value -> onUpdate { it.copy(title = value) } }, label = { Text("Acción") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(task.instructions, { value -> onUpdate { it.copy(instructions = value) } }, label = { Text("Indicaciones") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                DaySelector(task.dayOfWeek, Modifier.weight(1.2f)) { day -> onUpdate { it.copy(dayOfWeek = day) } }
-                OutlinedTextField(task.startTime, { value -> onUpdate { it.copy(startTime = value) } }, label = { Text("Hora HH:mm") }, modifier = Modifier.weight(1f), singleLine = true)
-                OutlinedTextField(task.durationMinutes.toString(), { value -> onUpdate { it.copy(durationMinutes = value.filter(Char::isDigit).toIntOrNull() ?: 0) } }, label = { Text("Min") }, modifier = Modifier.weight(0.7f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            OutlinedTextField(
+                value = task.title,
+                onValueChange = { value -> onUpdate { it.copy(title = value) } },
+                label = { Text("Acción") },
+                shape = fieldShape,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = task.instructions,
+                onValueChange = { value -> onUpdate { it.copy(instructions = value) } },
+                label = { Text("Indicaciones") },
+                shape = fieldShape,
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DaySelector(task.dayOfWeek, Modifier.weight(1.2f)) { day ->
+                    onUpdate { it.copy(dayOfWeek = day) }
+                }
+                OutlinedTextField(
+                    value = task.startTime,
+                    onValueChange = { value -> onUpdate { it.copy(startTime = value) } },
+                    label = { Text("Hora HH:mm") },
+                    shape = fieldShape,
+                    modifier = Modifier.weight(1f),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = task.durationMinutes.toString(),
+                    onValueChange = { value ->
+                        onUpdate { it.copy(durationMinutes = value.filter(Char::isDigit).toIntOrNull() ?: 0) }
+                    },
+                    label = { Text("Min") },
+                    shape = fieldShape,
+                    modifier = Modifier.weight(0.7f),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
             }
             if (hasConflict(task.dayOfWeek, task.startTime, task.durationMinutes, classes)) {
-                Text("Este cuidado se cruza con una clase. Cambia el día o la hora para guardar.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                Text(
+                    text = "Este cuidado se cruza con una clase. Cambia el día o la hora para guardar.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
         }
     }
@@ -349,12 +852,24 @@ private fun CareTaskEditor(
 private fun DaySelector(dayOfWeek: Int, modifier: Modifier = Modifier, onSelected: (Int) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(
+            onClick = { expanded = true },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(ExpressiveCorners.Medium)
+        ) {
             Text(weekDays.getOrElse(dayOfWeek) { "Día" })
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             (1..7).forEach { day ->
-                DropdownMenuItem(text = { Text(weekDays[day]) }, onClick = { onSelected(day); expanded = false })
+                DropdownMenuItem(
+                    text = { Text(weekDays[day]) },
+                    onClick = {
+                        onSelected(day)
+                        expanded = false
+                    }
+                )
             }
         }
     }
@@ -362,12 +877,26 @@ private fun DaySelector(dayOfWeek: Int, modifier: Modifier = Modifier, onSelecte
 
 @Composable
 private fun MessageCard(message: String, isError: Boolean) {
-    OutlinedCard(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.outlinedCardColors(
-            containerColor = if (isError) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+        shape = RoundedCornerShape(ExpressiveCorners.Large),
+        color = if (isError) {
+            MaterialTheme.colorScheme.errorContainer
+        } else {
+            MaterialTheme.colorScheme.secondaryContainer
+        }
+    ) {
+        Text(
+            text = message,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (isError) {
+                MaterialTheme.colorScheme.onErrorContainer
+            } else {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            }
         )
-    ) { Text(message, Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall) }
+    }
 }
 
 private fun hasConflict(task: CarePlanTaskDto, classes: List<WeeklyClassDto>) =
