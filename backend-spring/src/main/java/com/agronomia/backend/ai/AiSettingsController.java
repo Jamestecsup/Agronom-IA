@@ -32,6 +32,8 @@ class AiSettingsController {
     ResponseEntity<?> presets(@RequestHeader(name="Authorization", required=false) String token) {
         accounts.requireUser(token);
         return ok(Map.of("presets", List.of(
+                Map.of("name", "Google Gemini", "base_url", "https://generativelanguage.googleapis.com/v1beta/openai/",
+                        "model", "gemini-1.5-flash"),
                 Map.of("name", "Nemotron Lightning", "base_url", "https://openrouter.ai/api/v1",
                         "model", "nvidia/nemotron-3.5-lightning:free"),
                 Map.of("name", "OpenAI", "base_url", "https://api.openai.com/v1", "model", "gpt-4o-mini"))));

@@ -39,7 +39,27 @@ class AiSettingsViewModel(
     private val dispatcher: CoroutineDispatcher = Dispatchers.Main
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(AiSettingsUiState())
+    companion object {
+        val DEFAULT_PRESETS = listOf(
+            AiPresetDto(
+                name = "Google Gemini",
+                baseUrl = "https://generativelanguage.googleapis.com/v1beta/openai/",
+                model = "gemini-1.5-flash"
+            ),
+            AiPresetDto(
+                name = "Nemotron Lightning",
+                baseUrl = "https://openrouter.ai/api/v1",
+                model = "nvidia/nemotron-3.5-lightning:free"
+            ),
+            AiPresetDto(
+                name = "OpenAI",
+                baseUrl = "https://api.openai.com/v1",
+                model = "gpt-4o-mini"
+            )
+        )
+    }
+
+    private val _uiState = MutableStateFlow(AiSettingsUiState(presets = DEFAULT_PRESETS))
     val uiState: StateFlow<AiSettingsUiState> = _uiState.asStateFlow()
 
     init {
@@ -56,11 +76,12 @@ class AiSettingsViewModel(
                 } catch (_: Exception) {
                     null
                 }
+                val loadedPresets = presetsResponse?.presets.orEmpty().ifEmpty { DEFAULT_PRESETS }
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     activeId = providersResponse.activeId,
                     providers = providersResponse.providers,
-                    presets = presetsResponse?.presets.orEmpty(),
+                    presets = loadedPresets,
                     error = null
                 )
             } catch (e: Exception) {

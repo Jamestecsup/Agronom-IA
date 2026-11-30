@@ -29,6 +29,7 @@ class AiSettingsViewModelTest {
 
         override suspend fun aiPresets(): AiPresetsResponse = AiPresetsResponse(
             presets = listOf(
+                AiPresetDto(name = "Google Gemini", baseUrl = "https://generativelanguage.googleapis.com/v1beta/openai/", model = "gemini-1.5-flash"),
                 AiPresetDto(name = "Nemotron Preset", baseUrl = "https://openrouter.ai/api/v1", model = "nvidia/nemotron"),
                 AiPresetDto(name = "OpenAI Preset", baseUrl = "https://api.openai.com/v1", model = "gpt-4o-mini")
             )
@@ -117,7 +118,8 @@ class AiSettingsViewModelTest {
         assertEquals("prov-1", state.activeId)
         assertEquals(1, state.providers.size)
         assertEquals("Nemotron Test", state.providers[0].name)
-        assertEquals(2, state.presets.size)
+        assertEquals(3, state.presets.size)
+        assertEquals("Google Gemini", state.presets[0].name)
     }
 
     @Test
