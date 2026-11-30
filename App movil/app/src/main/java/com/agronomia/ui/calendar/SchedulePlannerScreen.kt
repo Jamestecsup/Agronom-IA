@@ -67,6 +67,7 @@ private val weekDays = listOf("", "Lunes", "Martes", "Miércoles", "Jueves", "Vi
 fun CalendarScreen() {
     var selectedTab by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
+        AgronomIaTopBar()
         TabRow(selectedTabIndex = selectedTab) {
             Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Horario semanal") })
             Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Tareas Canvas") })
@@ -95,14 +96,13 @@ private fun SchedulePlannerScreen(viewModel: WeeklyScheduleViewModel = viewModel
         }
     }
 
-    Scaffold(
-        topBar = { AgronomIaTopBar() },
-        contentWindowInsets = WindowInsets(0, 0, 0, 0)
-    ) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(Icons.Filled.DateRange, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
                 Column(Modifier.weight(1f)) {
@@ -181,7 +181,6 @@ private fun SchedulePlannerScreen(viewModel: WeeklyScheduleViewModel = viewModel
             }
         }
     }
-}
 
 @Composable
 private fun ScheduleReviewSection(

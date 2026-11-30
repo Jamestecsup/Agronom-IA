@@ -83,19 +83,13 @@ internal fun CanvasTasksScreen(
     val accessibilityState = LocalAccessibilityState.current
     val highContrast = accessibilityState.highContrast
 
-    Scaffold(
-        topBar = { AgronomIaTopBar() },
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    Column(
         modifier = modifier
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
             // Cabecera principal
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -226,7 +220,6 @@ internal fun CanvasTasksScreen(
                 }
             }
         }
-    }
 }
 
 @Composable

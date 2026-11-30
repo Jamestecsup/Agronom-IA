@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import android.net.Uri
 import com.agronomia.data.remote.IdentifiedPlantDto
+import com.agronomia.ui.components.AgronomIaTopBar
 import com.agronomia.ui.components.BackendImage
 import com.agronomia.ui.components.MarkdownText
 
@@ -76,6 +77,7 @@ fun ChatScreen(
     }
 
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        AgronomIaTopBar()
         Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
             Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp)) {
                 Row(
