@@ -2,6 +2,7 @@ package com.agronomia.data.remote
 
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -9,6 +10,7 @@ import retrofit2.http.Multipart
 import retrofit2.http.PATCH
 import retrofit2.http.Path
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Query
 import retrofit2.http.Url
@@ -114,4 +116,30 @@ interface DjangoApiService {
 
     @DELETE("agronomia-api/api/schedule/care-plan/tasks/{taskId}")
     suspend fun deleteCareTask(@Path("taskId") taskId: String): SimpleActionResponse
+
+    // ---------- Proveedores de IA propios ----------
+
+    @GET("agronomia-api/api/ai/presets")
+    suspend fun aiPresets(): AiPresetsResponse
+
+    @GET("agronomia-api/api/ai/providers")
+    suspend fun aiProviders(): AiProvidersResponse
+
+    @POST("agronomia-api/api/ai/providers")
+    suspend fun createAiProvider(@Body request: CreateAiProviderRequest): AiProviderDto
+
+    @PATCH("agronomia-api/api/ai/providers/{id}")
+    suspend fun updateAiProvider(
+        @Path("id") id: String,
+        @Body request: UpdateAiProviderRequest
+    ): AiProviderDto
+
+    @DELETE("agronomia-api/api/ai/providers/{id}")
+    suspend fun deleteAiProvider(@Path("id") id: String): Response<Unit>
+
+    @POST("agronomia-api/api/ai/providers/{id}/test")
+    suspend fun testAiProvider(@Path("id") id: String): AiProviderDto
+
+    @PUT("agronomia-api/api/ai/selection")
+    suspend fun selectAiProvider(@Body request: SelectAiProviderRequest): Response<Unit>
 }

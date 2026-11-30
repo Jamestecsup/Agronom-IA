@@ -61,6 +61,8 @@ import com.agronomia.ui.theme.LocalAccessibilityState
  * 1. Selector de modo de tamaño de fuente: Pequeño, Mediano o Grande sin alterar la estructura visual.
  * 2. Modo de Alto Contraste (paleta botánica de Agronom-IA): transforma completamente la paleta de colores
  *    de todos los textos, contenedores, bordes y botones de la aplicación.
+ * 3. Modelos de IA propios del agricultor: conecta, prueba y activa agentes compatibles con OpenAI
+ *    (OpenRouter, Nemotron, GPT) con consentimiento legal e historial de latencia.
  */
 @Composable
 fun SettingsScreen(
@@ -175,7 +177,12 @@ fun SettingsScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // 3. Modelos y agentes de IA propios del agricultor (igual que en web de usuarios)
+            AiProvidersSettingsSection(highContrast = highContrast)
+
+            Spacer(modifier = Modifier.height(4.dp))
             AccountSettingsScreen()
         }
     }
