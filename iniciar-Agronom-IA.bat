@@ -133,13 +133,15 @@ public class ConsoleUtils {
     Write-Host ""
 
     # 1. Limpieza de procesos residuales -----------------------------------
-    Write-Host "[1/4] Comprobando procesos previos..." -ForegroundColor Cyan
+    Write-Host "[1/5] Comprobando procesos previos..." -ForegroundColor Cyan
     Detener-Puerto 8000 "Django"
     Detener-Puerto 8081 "Spring Boot"
-    Write-Host "      Puertos 8000 y 8081 liberados." -ForegroundColor Green
+    Detener-Puerto 5174 "Web de Usuario"
+    Detener-Puerto 5173 "Panel Admin Web"
+    Write-Host "      Puertos liberados." -ForegroundColor Green
 
     # 2. Base de datos MySQL Server ----------------------------------------
-    Write-Host "[2/4] Verificando servicio de base de datos MySQL Server..." -ForegroundColor Cyan
+    Write-Host "[2/5] Verificando servicio de base de datos MySQL Server..." -ForegroundColor Cyan
     $servicioMySQL = Get-Service -Name "MySQL80" -ErrorAction SilentlyContinue
     if ($servicioMySQL -and $servicioMySQL.Status -ne "Running") {
         # Si otro proceso ocupa 3306 (por ejemplo XAMPP MariaDB), detenerlo para usar MySQL Server 8
@@ -347,7 +349,7 @@ with open(sys.argv[1], "w", encoding="utf-8") as f:
     Write-Host "      Base de datos 'agronomia' y tablas verificadas." -ForegroundColor Green
 
     # 3. Iniciar Django (Administracion, puerto 8000) -----------------------
-    Write-Host "[3/4] Iniciando Django (administracion, puerto 8000)..." -ForegroundColor Cyan
+    Write-Host "[3/5] Iniciando Django (administracion, puerto 8000)..." -ForegroundColor Cyan
     $cmdDjango = "Set-Location '$raiz\backend-django'; " +
                  "Write-Host '=========================================' -ForegroundColor Cyan; " +
                  "Write-Host ' Django | Backend de Administracion     ' -ForegroundColor Cyan; " +
@@ -359,7 +361,7 @@ with open(sys.argv[1], "w", encoding="utf-8") as f:
     Write-Host "      Django listo en http://127.0.0.1:8000" -ForegroundColor Green
 
     # 4. Iniciar Spring Boot (Usuario, puerto 8081) -------------------------
-    Write-Host "[4/4] Iniciando Spring Boot (usuario, puerto 8081)..." -ForegroundColor Cyan
+    Write-Host "[4/5] Iniciando Spring Boot (usuario, puerto 8081)..." -ForegroundColor Cyan
     $srcSpring = Join-Path $raiz "backend-spring\src"
     if (Spring-Requiere-Compilar $jarSpring $srcSpring) {
         Write-Host "      Compilando jar de Spring Boot con los ultimos cambios..." -ForegroundColor Yellow
@@ -393,14 +395,38 @@ with open(sys.argv[1], "w", encoding="utf-8") as f:
     Esperar-Puerto 8081 "Spring Boot" 60
     Write-Host "      Spring Boot listo en http://127.0.0.1:8081" -ForegroundColor Green
 
+    # 5. Iniciar Webs ------------------------------------------------------
+    Write-Host "[5/5] Iniciando webs de Agronom-IA..." -ForegroundColor Cyan
+    $webs = @(
+        @{ Puerto = 5174; Carpeta = "web-user"; Nombre = "Web de Usuario" },
+        @{ Puerto = 5173; Carpeta = "web-admin"; Nombre = "Panel Admin Web" }
+    )
+    foreach ($w in $webs) {
+        $rutaWeb = Join-Path $raiz $w.Carpeta
+        if (-not (Test-Path (Join-Path $rutaWeb "node_modules"))) {
+            Write-Host "      Falta $($w.Carpeta)\node_modules. Omitiendo..." -ForegroundColor Yellow
+            continue
+        }
+        $cmdWeb = "Set-Location '$rutaWeb'; " +
+                  "Write-Host '=========================================' -ForegroundColor Cyan; " +
+                  "Write-Host ' $($w.Nombre) (http://localhost:$($w.Puerto)) ' -ForegroundColor Cyan; " +
+                  "Write-Host '=========================================' -ForegroundColor Cyan; " +
+                  "npm.cmd run dev"
+        Iniciar-Ventana $cmdWeb "$($w.Nombre) ($($w.Puerto))"
+        Esperar-Puerto $w.Puerto $w.Nombre 45
+        Write-Host "      $($w.Nombre) lista en http://localhost:$($w.Puerto)" -ForegroundColor Green
+    }
+
     # Resumen final --------------------------------------------------------
     Write-Host ""
     Write-Host "==========================================================" -ForegroundColor Green
-    Write-Host "  Servicios de Agronom-IA encendidos exitosamente!        " -ForegroundColor Green
+    Write-Host "  Servicios y Webs de Agronom-IA encendidos con exito!    " -ForegroundColor Green
     Write-Host "==========================================================" -ForegroundColor Green
     Write-Host "  * MySQL Database : 127.0.0.1:3306 (agronomia)" -ForegroundColor White
     Write-Host "  * Django Admin   : http://127.0.0.1:8000/api/admin/health" -ForegroundColor White
     Write-Host "  * Spring Usuario : http://127.0.0.1:8081/agronomia-api/api/health" -ForegroundColor White
+    Write-Host "  * Web de Usuario : http://localhost:5174" -ForegroundColor White
+    Write-Host "  * Panel Admin Web: http://localhost:5173" -ForegroundColor White
     Write-Host "==========================================================" -ForegroundColor Green
     Write-Host ""
     Write-Host "Puedes cerrar esta ventana cuando desees. Los backends continuaran" -ForegroundColor Gray

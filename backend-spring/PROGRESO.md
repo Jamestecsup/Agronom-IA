@@ -1,7 +1,7 @@
 # Progreso
 ## Estado actual
 - Rama: `codex/mobile-auth-register` (base `df3f95c`).
-- MySQL 8, Django (8000) y Spring (8081) activos via iniciar-Agronom-IA.bat.
+- Iniciar-Agronom-IA.bat arranca base de datos, 2 backends y 2 webs.
 ## Hecho
 - Spring sirve la API de usuario y Django la de administración.
 - Flyway aplicó V2 y V3 en MySQL 8.4 descartable.
