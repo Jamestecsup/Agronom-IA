@@ -2,6 +2,7 @@
 @echo off
 title Iniciar Agronom-IA
 chcp 65001 >nul
+cd /d "%~dp0"
 set "BAT_FILE=%~f0"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "iex ((Get-Content -LiteralPath '%~f0') -join [Environment]::NewLine)"
 if %ERRORLEVEL% neq 0 (
@@ -15,9 +16,13 @@ exit /b %ERRORLEVEL%
 $ErrorActionPreference = "Stop"
 
 try {
-    $raiz = Split-Path -Parent $env:BAT_FILE
-    if (-not $raiz -or -not (Test-Path $raiz)) {
-        $raiz = Get-Location
+    $dirActual = if ($env:BAT_FILE) { Split-Path -Parent $env:BAT_FILE.Trim().Trim('"').Trim("'") } else { (Get-Location).Path }
+    $raiz = if (Test-Path (Join-Path $dirActual "backend-django")) {
+        $dirActual
+    } elseif (Test-Path (Join-Path (Split-Path -Parent $dirActual) "backend-django")) {
+        Split-Path -Parent $dirActual
+    } else {
+        (Get-Location).Path
     }
 
     $jarSpring = Join-Path $raiz "backend-spring\target\agronomia-backend-0.1.0-SNAPSHOT.jar"
