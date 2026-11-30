@@ -1,7 +1,7 @@
 # Progreso
 ## Estado actual
 - Rama: `codex/mobile-auth-register` (base `df3f95c`).
-- Android: garantizado preset Google Gemini en Ajustes aun con backend previo.
+- Creado iniciar-Agronom-IA.bat para arranque ordenado de MySQL y los 2 backends.
 ## Hecho
 - Spring sirve la API de usuario y Django la de administración.
 - Flyway aplicó V2 y V3 en MySQL 8.4 descartable.
