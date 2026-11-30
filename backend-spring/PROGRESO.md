@@ -1,7 +1,7 @@
 # Progreso
 ## Estado actual
 - Rama: `codex/mobile-auth-register` (base `df3f95c`).
-- Iniciar-Agronom-IA.bat prioriza MySQL Server 8, elevacion y JDK 17.
+- Iniciar-Agronom-IA.bat incluye recuperacion de root y aprovisionamiento MySQL 8.
 ## Hecho
 - Spring sirve la API de usuario y Django la de administración.
 - Flyway aplicó V2 y V3 en MySQL 8.4 descartable.

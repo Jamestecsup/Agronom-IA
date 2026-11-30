@@ -181,7 +181,7 @@ except Exception:
 
 if not can_connect:
     root_conn = None
-    for r_pwd in ("", config.get("DB_ROOT_PASSWORD", ""), admin_pwd):
+    for r_pwd in (config.get("DB_ROOT_PASSWORD", ""), "", admin_pwd):
         try:
             root_conn = pymysql.connect(host=host, port=port, user="root", password=r_pwd)
             break
@@ -200,6 +200,9 @@ if not can_connect:
             cur.execute("FLUSH PRIVILEGES")
         root_conn.commit()
         root_conn.close()
+    else:
+        print("NEED_ROOT_RESET")
+        sys.exit(0)
 
 try:
     conn = pymysql.connect(host=host, port=port, user=admin_user, password=admin_pwd, database=db_name)
@@ -234,6 +237,73 @@ except Exception as e:
     Push-Location (Join-Path $raiz "backend-django")
     try {
         $resultado = $dbInitScript | & $pythonDjango -
+        if ($resultado -match "NEED_ROOT_RESET") {
+            Write-Host "      Restableciendo clave root y usuarios en MySQL Server..." -ForegroundColor Yellow
+            Stop-Service -Name "MySQL80" -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 1
+
+            $mysqldExe = "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqld.exe"
+            $myIni = "C:\ProgramData\MySQL\MySQL Server 8.0\my.ini"
+            $tempSql = Join-Path $env:TEMP "agronomia_init.sql"
+
+            $sqlGenScript = @'
+import sys
+from dotenv import dotenv_values
+c = dotenv_values(".env")
+admin_pwd = c.get("DB_MIGRATE_PASSWORD", "")
+api_pwd = c.get("DB_PASSWORD", "")
+root_pwd = c.get("DB_ROOT_PASSWORD", "Admin12345")
+sql = f"""
+ALTER USER 'root'@'localhost' IDENTIFIED BY '{root_pwd}';
+CREATE DATABASE IF NOT EXISTS agronomia CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE USER IF NOT EXISTS 'agronomia_admin'@'localhost' IDENTIFIED BY '{admin_pwd}';
+ALTER USER 'agronomia_admin'@'localhost' IDENTIFIED BY '{admin_pwd}';
+GRANT ALL PRIVILEGES ON agronomia.* TO 'agronomia_admin'@'localhost';
+
+CREATE USER IF NOT EXISTS 'agronomia_admin'@'127.0.0.1' IDENTIFIED BY '{admin_pwd}';
+ALTER USER 'agronomia_admin'@'127.0.0.1' IDENTIFIED BY '{admin_pwd}';
+GRANT ALL PRIVILEGES ON agronomia.* TO 'agronomia_admin'@'127.0.0.1';
+
+CREATE USER IF NOT EXISTS 'agronomia_admin'@'%' IDENTIFIED BY '{admin_pwd}';
+ALTER USER 'agronomia_admin'@'%' IDENTIFIED BY '{admin_pwd}';
+GRANT ALL PRIVILEGES ON agronomia.* TO 'agronomia_admin'@'%';
+
+CREATE USER IF NOT EXISTS 'agronomia_api'@'localhost' IDENTIFIED BY '{api_pwd}';
+ALTER USER 'agronomia_api'@'localhost' IDENTIFIED BY '{api_pwd}';
+GRANT SELECT, INSERT, UPDATE, DELETE ON agronomia.* TO 'agronomia_api'@'localhost';
+
+CREATE USER IF NOT EXISTS 'agronomia_api'@'127.0.0.1' IDENTIFIED BY '{api_pwd}';
+ALTER USER 'agronomia_api'@'127.0.0.1' IDENTIFIED BY '{api_pwd}';
+GRANT SELECT, INSERT, UPDATE, DELETE ON agronomia.* TO 'agronomia_api'@'127.0.0.1';
+
+CREATE USER IF NOT EXISTS 'agronomia_api'@'%' IDENTIFIED BY '{api_pwd}';
+ALTER USER 'agronomia_api'@'%' IDENTIFIED BY '{api_pwd}';
+GRANT SELECT, INSERT, UPDATE, DELETE ON agronomia.* TO 'agronomia_api'@'%';
+
+FLUSH PRIVILEGES;
+"""
+with open(sys.argv[1], "w", encoding="utf-8") as f:
+    f.write(sql)
+'@
+            $sqlGenScript | & $pythonDjango - $tempSql
+
+            if (Test-Path $mysqldExe) {
+                $argIni = if (Test-Path $myIni) { "--defaults-file=`"$myIni`"" } else { "" }
+                $proc = Start-Process -FilePath $mysqldExe -ArgumentList "$argIni", "--init-file=`"$tempSql`"", "--console" -PassThru -WindowStyle Hidden
+                Start-Sleep -Seconds 5
+                Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+                Start-Sleep -Seconds 1
+            }
+            Remove-Item -Path $tempSql -Force -ErrorAction SilentlyContinue
+            Start-Service -Name "MySQL80" -ErrorAction SilentlyContinue
+            for ($k = 0; $k -lt 20; $k++) {
+                if (Puerto-Abierto 3306) { break }
+                Start-Sleep -Seconds 1
+            }
+            $resultado = $dbInitScript | & $pythonDjango -
+        }
+
         if ($LASTEXITCODE -ne 0) {
             throw "Fallo al comprobar o crear la base de datos: $resultado"
         }
