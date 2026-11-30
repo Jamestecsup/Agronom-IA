@@ -24,6 +24,29 @@ exit /b %ERRORLEVEL%
 $ErrorActionPreference = "Stop"
 
 try {
+    Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public class ConsoleUtils {
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern IntPtr GetStdHandle(int nStdHandle);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool GetConsoleMode(IntPtr hConsoleHandle, out uint lpMode);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool SetConsoleMode(IntPtr hConsoleHandle, uint dwMode);
+    public static void DisableQuickEdit() {
+        IntPtr handle = GetStdHandle(-10);
+        uint mode;
+        if (GetConsoleMode(handle, out mode)) {
+            mode &= ~0x0040u;
+            mode |= 0x0080u;
+            SetConsoleMode(handle, mode);
+        }
+    }
+}
+"@ -ErrorAction SilentlyContinue
+    [ConsoleUtils]::DisableQuickEdit()
+
     $dirActual = if ($env:BAT_FILE) { Split-Path -Parent $env:BAT_FILE.Trim().Trim('"').Trim("'") } else { (Get-Location).Path }
     $raiz = if (Test-Path (Join-Path $dirActual "backend-django")) {
         $dirActual
