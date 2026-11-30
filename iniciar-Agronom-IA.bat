@@ -156,6 +156,17 @@ public class ConsoleUtils {
             }
             Start-Sleep -Seconds 1
         }
+        $svcCim = Get-CimInstance Win32_Service -Filter "Name='MySQL80'" -ErrorAction SilentlyContinue
+        if ($svcCim -and $svcCim.PathName -match '^"([^"]+)"') {
+            $exeActual = $Matches[1]
+            $exe84 = "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqld.exe"
+            if (-not (Test-Path $exeActual) -and (Test-Path $exe84)) {
+                Write-Host "      Actualizando ruta del servicio MySQL80 a MySQL Server 8.4..." -ForegroundColor Yellow
+                $nuevaRuta = $svcCim.PathName.Replace($exeActual, $exe84)
+                $argSc = 'config MySQL80 binPath= "' + $nuevaRuta.Replace('"', '\"') + '"'
+                Start-Process -FilePath "sc.exe" -ArgumentList $argSc -Wait -NoNewWindow
+            }
+        }
         Write-Host "      Iniciando servicio Windows MySQL80 (MySQL Server)..." -ForegroundColor Yellow
         try {
             Start-Service -Name "MySQL80" -ErrorAction Stop
