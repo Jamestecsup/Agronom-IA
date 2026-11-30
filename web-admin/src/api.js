@@ -58,6 +58,9 @@ export async function api(path, options = {}) {
     : null;
 
   if (response.status === 401) {
+    if (path === "/api/admin/auth/login") {
+      throw new Error((data && data.error) || "Usuario o contraseña incorrectos.");
+    }
     clearSession();
     window.dispatchEvent(new Event("agronomia:unauthorized"));
     throw new Error("Sesión caducada. Vuelve a entrar.");
