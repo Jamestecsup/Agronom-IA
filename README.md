@@ -60,7 +60,6 @@ Spring atiende a la app móvil y a la web de usuario; Django atiende al panel de
 El diagrama representa las relaciones de clave foránea del esquema compartido descritas por los modelos Django y las migraciones Flyway. `batch_id` y `session_id` son identificadores de agrupación, no claves foráneas.
 
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","primaryColor":"#e8f1ff","primaryTextColor":"#111827","primaryBorderColor":"#1d4ed8","lineColor":"#334155","textColor":"#111827","entityBkgColor":"#e8f1ff","entityBorderColor":"#1d4ed8","entityTextColor":"#111827","attributeBackgroundColor":"#ffffff","attributeTextColor":"#111827","relationshipLabelBackground":"#ffffff","relationshipLabelColor":"#111827"}}}%%
 erDiagram
   AUTH_USER {
     int id PK
@@ -150,6 +149,8 @@ erDiagram
   IDENTIFICACIONES_PLANTA ||--o{ TAREAS_CUIDADO : recibe
   MENSAJES_CHAT ||--o{ IMAGENES_PROGRESO_CHAT : adjunta
   PROVEEDORES_IA o|--o{ PREFERENCIAS_USUARIO : seleccionado
+
+  style AUTH_USER,PERFILES_USUARIO,IMAGENES_PLANTA,PROCESOS_IDENTIFICACION,IDENTIFICACIONES_PLANTA,MENSAJES_CHAT,IMAGENES_PROGRESO_CHAT,IMPORTACIONES_HORARIO_PENDIENTES,HORARIOS_SEMANALES,TAREAS_CUIDADO,PROVEEDORES_IA,PREFERENCIAS_USUARIO,USO_IA_DIARIO fill:#e2e8f0,stroke:#1d4ed8,stroke-width:1px,color:#0f172a
 ```
 
 ### Gantt de pendientes
