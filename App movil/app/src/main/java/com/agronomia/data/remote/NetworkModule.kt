@@ -51,6 +51,7 @@ object NetworkModule {
             .addInterceptor(loggingInterceptor)
             .addInterceptor { chain ->
                 val request = chain.request().newBuilder().apply {
+                    header("X-Client", "mobile")
                     userToken?.let { header("Authorization", "Bearer $it") }
                 }.build()
                 chain.proceed(request)

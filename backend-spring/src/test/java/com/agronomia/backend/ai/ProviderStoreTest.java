@@ -58,7 +58,8 @@ class ProviderStoreTest {
         when(accounts.requireUser("Bearer A")).thenReturn(1L);
         when(accounts.requireUser("Bearer B")).thenReturn(2L);
         var transport = mock(ProviderTransport.class);
-        var resolver = new AiProviderResolver(mock(OpenAiClient.class), store, transport, json, 25);
+        var resolver = new AiProviderResolver(mock(OpenAiClient.class), store, transport, json, 25,
+                "", "Qwen/Qwen3.6-35B-A3B-FP", "", "https://generativelanguage.googleapis.com/v1beta/openai/", "gemini-3.5-flash-lite", "");
         var http = MockMvcBuilders.standaloneSetup(new AiSettingsController(accounts, store, resolver, json))
                 .setControllerAdvice(new ApiExceptionHandler()).build();
         String api = "/agronomia-api/api";
@@ -94,7 +95,8 @@ class ProviderStoreTest {
         var profile = store.create(1, json.createObjectNode().put("name","Prueba").put("model","small")
                 .put("base_url","http://127.0.0.1:13301/v1").put("api_key","synthetic-credential"));
         var transport = mock(ProviderTransport.class);
-        var resolver = new AiProviderResolver(mock(OpenAiClient.class), store, transport, json, 25);
+        var resolver = new AiProviderResolver(mock(OpenAiClient.class), store, transport, json, 25,
+                "", "Qwen/Qwen3.6-35B-A3B-FP", "", "https://generativelanguage.googleapis.com/v1beta/openai/", "gemini-3.5-flash-lite", "");
         var color = new java.util.concurrent.atomic.AtomicReference<>("OK");
         when(transport.call(any(),eq("/models"),isNull(),any())).thenReturn(new ProviderTransport.Response(404,json.missingNode()));
         when(transport.call(any(),eq("/chat/completions"),any(),any())).thenAnswer(call -> {

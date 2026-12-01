@@ -8,42 +8,132 @@ Agronom-IA identifica plantas con Pl@ntNet y genera fichas orientativas de cuida
 | React de administración (5173) | Django (8000) | `/api/admin/` |
 | Ambos backends | MySQL Server 8.4 (3306) | Esquema `agronomia` |
 
-Django conserva su sitio nativo en `/admin/` con CSRF. Los backends comparten MySQL y la identidad de las cuentas. Spring escribe las imágenes en un directorio configurable. Si el panel necesita leer sus archivos, en un despliegue separado se monta ese directorio como solo lectura para Django.
+Django conserva su sitio nativo en `/admin/` con CSRF. Los backends comparten MySQL y la identidad de las cuentas. Spring escribe imágenes, fotos de progreso y PDFs pendientes en un directorio configurable (`UPLOAD_DIR` / `PLANT_UPLOAD_DIR`).
 
-## Instalación local en Windows
+## Inicio rápido (Windows, desarrollo)
 
-### Requisitos
+Requisitos mínimos: MySQL Server 8.4 en `3306`, JDK 17, Python 3.12 (ver `backend-django/requirements.txt`), Node.js 18+ y npm.
 
-- MySQL Server 8.4 en el puerto 3306, Java/JDK 17, Python 3.12.10 y Node.js 18 o posterior con npm. En Windows, Python 3.12.10 es el último instalador binario oficial de esa serie; los parches 3.12 posteriores se publican como código fuente. Descárgalo desde [Python.org](https://www.python.org/downloads/release/python-31210/).
-- El módulo «MySQL» de XAMPP usa MariaDB; no es el MySQL Server 8.4 con el que se verificó este proyecto. Apache de XAMPP tampoco se usa en esta demo local. No ejecutes MariaDB y MySQL a la vez en el puerto 3306.
-- `backend-django/requirements.txt` limita Django a 4.2, compatible hasta Python 3.12. Django 4.2 terminó su soporte de seguridad en abril de 2026; usa esta versión solo para desarrollo local y actualiza Django antes de exponer el panel. Consulta las [versiones y compatibilidad de Django](https://docs.djangoproject.com/en/6.0/faq/install/).
+1. Aprovisiona MySQL y crea usuarios/tablas según `docs/sql/agronomia.sql` (copia temporal con credenciales sustituidas).
+2. Configura entornos:
+   - `backend-django/.env` desde `backend-django/.env.example`
+   - `backend-spring/.env` desde `backend-spring/application-example.env`
+3. Dependencias:
+   ```powershell
+   py -3.12 -m venv backend-django\.venv
+   & backend-django\.venv\Scripts\python.exe -m pip install -r backend-django\requirements.txt
+   npm.cmd --prefix web-user ci
+   npm.cmd --prefix web-admin ci
+   ```
+4. Demo automática (recomendada):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\iniciar-demo.ps1
+   powershell -ExecutionPolicy Bypass -File scripts\check-servicios.ps1
+   ```
+   También puedes usar `iniciar-Agronom-IA.bat` (eleva permisos e intenta levantar servicios). Los listeners por defecto usan `127.0.0.1`; usa `-ExponerRed` solo si lo necesitas y revisa firewall/CORS/hosts.
+5. Datos demo: `py manage.py seed_demo` en `backend-django` (cuentas `admin` / `agricultor`, ver variables `DEMO_*` si las defines).
 
-1. Inicia MySQL Server 8.4 y aprovisiona la base con una copia temporal privada de `docs/sql/agronomia.sql`. Sustituye sus dos marcadores por contraseñas distintas, ejecuta la copia desde `mysql -u root -p` con `SOURCE` y elimina la copia.
-2. Copia `backend-django/.env.example` a `backend-django/.env` y `backend-spring/application-example.env` a `backend-spring/.env`. Usa `agronomia_api` para ejecutar y `agronomia_admin` para migrar. Configura valores independientes para `DJANGO_SECRET_KEY` y `USER_TOKEN_SECRET`. Pon `AI_API_KEY` y `PLANTNET_API_KEY` solo en el entorno de Spring.
-3. Prepara las dependencias:
+## Contratos y notas clave
 
-```powershell
-py -3.12 -m venv backend-django\.venv
-& backend-django\.venv\Scripts\python.exe -m pip install -r backend-django\requirements.txt
-npm.cmd --prefix web-user ci
-npm.cmd --prefix web-admin ci
-```
+- Usuario (Spring): API Bearer, carga hasta 5 JPEG/PNG. Rutas conservan compatibilidad como `images.php` donde aplica.
+- Admin (Django): token Bearer firmado (vigencia 8 h), sitio `/admin/` con CSRF.
+- Migraciones: Django maneja migraciones históricas del dominio compartido; Flyway aplica V2/V3 en Spring (proveedores IA, preferencias, cuota diaria). Ver `backend-spring/README.md`.
+- Webs SPA: en producción debes servir `index.html` para rutas del cliente y mantener el proxy/reverse proxy a las APIs.
 
-4. Ejecuta la demo:
+## Despliegue en un servidor (producción o pruebas)
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\iniciar-demo.ps1
-powershell -ExecutionPolicy Bypass -File scripts\check-servicios.ps1
-```
+Esta guía resume el despliegue real del repositorio. Ajusta rutas, usuario del sistema y dominio a tu infraestructura.
 
-El script comprueba MySQL, aplica las migraciones de Django y arranca los cuatro servicios web. Spring registra la línea base Flyway 1 y valida el esquema. Los listeners usan `127.0.0.1` por defecto. Usa `-ExponerRed` solo si necesitas acceso desde la red y configura los hosts permitidos de Django y el firewall. `-ConEmulador` es independiente. Un servicio que ya escucha en su puerto se reutiliza. Para detener la demo cierra las ventanas de los procesos que abriste.
+### Arquitectura
 
-Para crear cuentas de demostración en desarrollo, ejecuta `manage.py seed_demo` desde Django después de migrar. Las cuentas son `admin` y `agricultor`. Consulta `DEMO_ADMIN_PASSWORD` y `DEMO_USER_PASSWORD` en el comando de alta si necesitas fijar valores propios.
+- **MySQL Server 8.4** (mismo esquema `agronomia` para Django y Spring). No usar MariaDB como sustituto si quieres el mismo comportamiento verificado.
+- **Backend Django (admin)**: app WSGI `agronomia.wsgi` (ver `backend-django/agronomia/wsgi.py`). Exponer tras reverse proxy en `https://TU_HOST/api/admin/` y opcionalmente `https://TU_HOST/admin/`.
+- **Backend Spring (usuario)**: JAR `agronomia-backend-0.1.0-SNAPSHOT.jar` (build con Maven). Expone `.../agronomia-api/api/` (puerto por defecto 8081).
+- **Web usuario (`web-user`)** y **panel admin (`web-admin`)**: builds estáticos (`npm run build`) servidos por Nginx/Apache/Caddy. Deben hacer proxy a las APIs (mismas rutas que en desarrollo) y `web-user` debe tener fallback a `index.html` para rutas SPA.
 
-## Contratos y mantenimiento
+### 1) Base de datos
 
-- La API de usuario acepta hasta cinco JPEG/PNG autenticados mediante `Authorization: Bearer`. Conserva la ruta `images.php` por compatibilidad con Android y web.
-- El panel usa un token Bearer firmado por Django con vigencia de ocho horas. El usuario usa un token firmado por Spring. Las sesiones previas al cambio requieren iniciar sesión nuevamente.
-- Las migraciones históricas de Django crean el esquema inicial. Flyway V2 y V3 añaden los proveedores, preferencias y uso diario de IA en Spring. Consulta el contrato de usuario y la configuración en el README de Spring.
-- La web de usuario tiene rutas directas, jardín sincronizado y ajustes de apariencia, proveedor y privacidad. Configura el fallback de tu servidor web para servir `index.html` en las rutas de React y conserva el proxy de la API.
-- [Backend de usuario Spring](backend-spring/README.md) · [Panel Django](backend-django/README.md) · [Web de usuario y pruebas](web-user/README.md) · [IA](docs/CONFIG-IA.md) · [Base de datos](docs/BASE-DATOS.md) · [Progreso](backend-spring/PROGRESO.md)
+1. Crear base `agronomia` y usuarios `agronomia_admin` (migraciones/DDL según tu proceso) y `agronomia_api` (solo DML necesario). Referencia: `docs/sql/agronomia.sql` y READMEs de backend.
+2. Asegurar que las migraciones históricas de Django se aplican antes de que Spring use tablas nuevas (orden habitual: `migrar-db.ps1`/`manage.py migrate` con usuario de migración, luego arranque de Spring). En servidores Linux usa el mismo flujo equivalente (`scripts/migrar-db.ps1` llama a Django con variables cargadas desde `backend-django/.env`).
+
+### 2) Backend Django (panel admin)
+
+1. En el servidor, copiar el proyecto o el directorio `backend-django/` y crear venv (Python 3.12 recomendado para compatibilidad con `requirements.txt`):
+   ```bash
+   python3.12 -m venv .venv
+   .venv/bin/pip install -r requirements.txt
+   ```
+2. Crear `backend-django/.env` (no commitear). Variables relevantes (ver `backend-django/.env.example`): `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` (si aplica), `DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD`, y opcionalmente `PLANT_UPLOAD_DIR` si el panel lee archivos del volumen de Spring.
+3. Aplicar migraciones con cuenta de migración:
+   ```bash
+   # desde repo raíz en Linux, equivalente a migrar-db.ps1:
+   cd backend-django
+   export USE_SQLITE=0
+   export DB_NAME=... DB_HOST=... DB_PORT=3306 DB_USER=agronomia_admin DB_PASSWORD=...
+   .venv/bin/python manage.py migrate
+   ```
+   O ejecutar el script PowerShell solo si usas Windows Server; en Linux replica su lógica.
+4. Ejecutar con un servidor WSGI (ejemplo Gunicorn):
+   ```bash
+   .venv/bin/gunicorn agronomia.wsgi:application --bind 127.0.0.1:8000 --workers 2
+   ```
+   `manage.py runserver` no es adecuado para producción.
+5. Servir estáticos del admin si los usas: `collectstatic` y servir `STATIC_ROOT` desde el proxy (revisar `settings.py`/`STATIC_URL` actual del repo).
+6. Nota: Django 4.2 en este stack es para desarrollo según README; antes de exposición pública amplia, planifica actualización de Django y dependencias.
+
+### 3) Backend Spring (API usuario)
+
+1. Build en máquina de CI o en servidor con JDK 17 y Maven:
+   ```bash
+   cd backend-spring
+   ./mvnw -q -DskipTests package
+   ```
+   Resultado: `target/agronomia-backend-0.1.0-SNAPSHOT.jar`.
+2. Crear `backend-spring/.env` desde `application-example.env` con valores de producción (secretos fuertes, `USER_TOKEN_SECRET` largo, claves API solo en servidor, `UPLOAD_DIR` en volumen persistente con permisos estrictos).
+3. Ejecutar:
+   ```bash
+   java -jar target/agronomia-backend-0.1.0-SNAPSHOT.jar --server.address=127.0.0.1 --server.port=8081
+   ```
+   En producción usa un servicio systemd (o contenedor) y variables de entorno/archivo `.env` según tu arranque. Flyway se ejecuta al iniciar Spring.
+4. Asegurar que `UPLOAD_DIR` existe, es escribible por el proceso y no es público por HTTP directo salvo que lo diseñes así (los archivos se sirven a través de la API autenticada según el código actual).
+
+### 4) Webs (usuario y panel)
+
+1. Configurar URLs/base paths si no usas el mismo host: en build de Vite puede requerir ajustes de `base`/proxy según despliegue. Revisa `web-user/vite.config.js` y `web-admin/vite.config.js`.
+2. Construir:
+   ```bash
+   cd web-user && npm ci && npm run build
+   cd ../web-admin && npm ci && npm run build
+   ```
+   Salida en `dist/` (cada app).
+3. Servir con Nginx/Caddy:
+   - Servir `web-user/dist` como sitio principal del usuario; para rutas SPA, `try_files $uri $uri/ /index.html;`.
+   - Servir `web-admin/dist` en otro dominio/subruta; igual con fallback a `index.html`.
+   - Proxy inverso:
+     - `/agronomia-api/` → Spring (`http://127.0.0.1:8081`)
+     - `/api/admin/` y `/admin/` (si usas admin Django) → Django (`http://127.0.0.1:8000`), conservando headers necesarios (Host, X-Forwarded-Proto) y CSRF según corresponda.
+
+### 5) Checklist de seguridad y operación
+
+- `DJANGO_DEBUG=False`, `DJANGO_SECRET_KEY` único y fuerte; secretos no en git.
+- `USER_TOKEN_SECRET` y claves maestras (`AI_KEYS_MASTER_KEY`, etc.) solo en entorno seguro.
+- HTTPS terminado en el reverse proxy; ajustar `ALLOWED_HOSTS`, CORS y cookies si aplica.
+- Backups de MySQL y del directorio `UPLOAD_DIR`.
+- Limitar acceso a puertos internos (solo proxy). Para varias instancias, considera límites/rate limiting compartidos (ver READMEs de backend).
+- Verificación post-despliegue: `scripts/check-servicios.ps1` no aplica en Linux; usa `curl` a `/api/admin/health`, `/agronomia-api/api/health` y carga de webs.
+
+### Referencias en el repo
+
+- [Backend usuario Spring](backend-spring/README.md)
+- [Panel Django](backend-django/README.md)
+- [Web usuario](web-user/README.md)
+- [Base de datos](docs/BASE-DATOS.md)
+- [Configuración IA](docs/CONFIG-IA.md)
+- Scripts locales: `scripts/iniciar-demo.ps1`, `scripts/migrar-db.ps1`, `scripts/check-servicios.ps1`
+
+## Contratos y mantenimiento (resumen)
+
+- La API de usuario acepta hasta cinco JPEG/PNG autenticados mediante `Authorization: Bearer`. Conserva rutas de compatibilidad indicadas en Spring.
+- Panel usa token Bearer firmado por Django (8 h); usuario usa token firmado por Spring.
+- Migraciones históricas Django + Flyway (Spring) para evolución del esquema compartido.
+- [Progreso](backend-spring/PROGRESO.md) pandurog

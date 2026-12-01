@@ -52,13 +52,7 @@ import com.agronomia.ui.theme.FontScaleMode
 import com.agronomia.ui.theme.LocalAccessibilityState
 
 /**
- * Pantalla de Ajustes de Accesibilidad, Proveedores IA y Cuenta de Agronom-IA.
- *
- * Controles incluidos:
- * 1. Selector conectado de modo de tamaño de fuente: Pequeño, Mediano o Grande.
- * 2. Modo de Alto Contraste (paleta botánica de Agronom-IA).
- * 3. Modelos de IA propios del agricultor (OpenRouter, Nemotron, GPT) con prueba y consentimiento.
- * 4. Gestión de sesión activa.
+ * Pantalla de Ajustes de Accesibilidad y Cuenta de Agronom-IA.
  */
 @Composable
 fun SettingsScreen(
@@ -76,7 +70,7 @@ fun SettingsScreen(
     ) {
         AgronomIaTopBar(
             title = "Ajustes",
-            subtitle = "Accesibilidad, modelos de IA y cuenta"
+            subtitle = "Accesibilidad y cuenta"
         )
 
         Column(
@@ -168,10 +162,6 @@ fun SettingsScreen(
                 )
             }
 
-            // 3. Modelos y agentes de IA propios del agricultor
-            AiProvidersSettingsSection(highContrast = highContrast)
-
-            // 4. Cuenta activa y cierre de sesión
             AccountSettingsScreen()
         }
     }

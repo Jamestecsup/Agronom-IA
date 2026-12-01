@@ -117,29 +117,4 @@ interface DjangoApiService {
     @DELETE("agronomia-api/api/schedule/care-plan/tasks/{taskId}")
     suspend fun deleteCareTask(@Path("taskId") taskId: String): SimpleActionResponse
 
-    // ---------- Proveedores de IA propios ----------
-
-    @GET("agronomia-api/api/ai/presets")
-    suspend fun aiPresets(): AiPresetsResponse
-
-    @GET("agronomia-api/api/ai/providers")
-    suspend fun aiProviders(): AiProvidersResponse
-
-    @POST("agronomia-api/api/ai/providers")
-    suspend fun createAiProvider(@Body request: CreateAiProviderRequest): AiProviderDto
-
-    @PATCH("agronomia-api/api/ai/providers/{id}")
-    suspend fun updateAiProvider(
-        @Path("id") id: String,
-        @Body request: UpdateAiProviderRequest
-    ): AiProviderDto
-
-    @DELETE("agronomia-api/api/ai/providers/{id}")
-    suspend fun deleteAiProvider(@Path("id") id: String): Response<Unit>
-
-    @POST("agronomia-api/api/ai/providers/{id}/test")
-    suspend fun testAiProvider(@Path("id") id: String): AiProviderDto
-
-    @PUT("agronomia-api/api/ai/selection")
-    suspend fun selectAiProvider(@Body request: SelectAiProviderRequest): Response<Unit>
 }

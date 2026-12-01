@@ -32,8 +32,10 @@ class AiSettingsController {
     ResponseEntity<?> presets(@RequestHeader(name="Authorization", required=false) String token) {
         accounts.requireUser(token);
         return ok(Map.of("presets", List.of(
-                Map.of("name", "Google Gemini", "base_url", "https://generativelanguage.googleapis.com/v1beta/openai/",
-                        "model", "gemini-1.5-flash"),
+                Map.of("name", "Google Gemini Developers", "base_url", "https://generativelanguage.googleapis.com/v1beta",
+                        "model", "gemini-3.5-flash-lite"),
+                Map.of("name", "Qwen (local/instituto)", "base_url", "http://192.168.17.11:3000",
+                        "model", "Qwen/Qwen3.6-35B-A3B-FP"),
                 Map.of("name", "Nemotron Lightning", "base_url", "https://openrouter.ai/api/v1",
                         "model", "nvidia/nemotron-3.5-lightning:free"),
                 Map.of("name", "OpenAI", "base_url", "https://api.openai.com/v1", "model", "gpt-4o-mini"))));
@@ -88,10 +90,21 @@ class AiSettingsController {
     }
 
     @GetMapping("/ai/capabilities")
-    ResponseEntity<?> capabilities(@RequestHeader(name="Authorization", required=false) String token) {
+    ResponseEntity<?> capabilities(@RequestHeader(name="Authorization", required=false) String token,
+                                   @RequestHeader(name="X-Client", required=false) String client) {
         long user = accounts.requireUser(token);
-        var profile = store.active(user);
         var body = mapper.createObjectNode();
+        if ("mobile".equalsIgnoreCase(client)) {
+            body.putNull("provider_id");
+            var features = body.putObject("features");
+            feature(features.putObject("card"), true, "");
+            feature(features.putObject("chat"), true, "");
+            feature(features.putObject("chat_photo"), true, "");
+            feature(features.putObject("schedule_pdf"), true, "");
+            feature(features.putObject("care_plan"), true, "");
+            return ok(body);
+        }
+        var profile = store.active(user);
         body.put("provider_id", profile == null ? null : profile.id());
         boolean vision = profile == null || profile.vision();
         int budget = profile == null ? Integer.MAX_VALUE : profile.context() - profile.output();
