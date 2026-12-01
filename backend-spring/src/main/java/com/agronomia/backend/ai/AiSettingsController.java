@@ -34,7 +34,7 @@ class AiSettingsController {
         return ok(Map.of("presets", List.of(
                 Map.of("name", "Google Gemini Developers", "base_url", "https://generativelanguage.googleapis.com/v1beta",
                         "model", "gemini-3.5-flash-lite"),
-                Map.of("name", "Qwen (local/instituto)", "base_url", "http://192.168.17.11:3000",
+                Map.of("name", "Qwen (local/instituto)", "base_url", "http://192.168.17.11:3000/api",
                         "model", "Qwen/Qwen3.6-35B-A3B-FP"),
                 Map.of("name", "Nemotron Lightning", "base_url", "https://openrouter.ai/api/v1",
                         "model", "nvidia/nemotron-3.5-lightning:free"),

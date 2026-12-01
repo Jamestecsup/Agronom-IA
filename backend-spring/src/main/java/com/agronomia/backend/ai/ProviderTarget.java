@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 
 @Component
 final class ProviderTarget {
+    private static final String TECSUP_HOST = "192.168.17.11";
     private final boolean localDevelopment;
     private final Set<String> allowedHosts;
 
@@ -57,7 +58,7 @@ final class ProviderTarget {
 
             String normalizedBase = base.replaceFirst("/+$", "");
             if (explicitlyAllowed && (path == null || path.isEmpty() || "/".equals(path))) {
-                normalizedBase = normalizedBase + "/api/v1";
+                normalizedBase = normalizedBase + (TECSUP_HOST.equals(host) ? "/api" : "/api/v1");
             }
             return new Target(normalizedBase, host, resolved);
         } catch (IllegalArgumentException | UnknownHostException e) {

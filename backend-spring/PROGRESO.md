@@ -1,8 +1,9 @@
 # Progreso
 ## Estado actual
-- Rama de trabajo: `codex/publish-main`; base publicada en `main` en `1b32ba1`.
+- Rama de trabajo: `codex/fix-mobile-ai-cleanup`; base publicada en `main` en `1b32ba1`.
 - App movil (Android): sin UI/llamadas de proveedores propios en Ajustes; envia `X-Client: mobile` en todas las peticiones al backend.
 - Backend Spring: si llega `X-Client: mobile`, IA movil usa Qwen primero (`ai.mobile.*`) y respaldo Gemini nativo AI Studio (generateContent). Si no, se mantiene flujo previo (proveedor activo del usuario o sistema) para web.
+- Qwen local Tecsup usa `/api` como base OpenAI compatible; los demas hosts privados permitidos conservan `/api/v1` y Gemini no cambia.
 - Web-user sin cambios en este flujo.
 - Documentación: README raíz incluye diagramas Mermaid de arquitectura, MER y Gantt estimado.
 ## Hecho

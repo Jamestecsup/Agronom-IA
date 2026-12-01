@@ -40,11 +40,17 @@ class ProviderSecurityTest {
 
         var whitelisted = new ProviderTarget(false, "192.168.17.11");
         var targetWithRoot = whitelisted.validate("http://192.168.17.11:3000");
-        assertThat(targetWithRoot.base()).isEqualTo("http://192.168.17.11:3000/api/v1");
+        assertThat(targetWithRoot.base()).isEqualTo("http://192.168.17.11:3000/api");
         assertThat(targetWithRoot.host()).isEqualTo("192.168.17.11");
 
+        var targetWithOpenWebUiPath = whitelisted.validate("http://192.168.17.11:3000/api");
+        assertThat(targetWithOpenWebUiPath.base()).isEqualTo("http://192.168.17.11:3000/api");
         var targetWithPath = whitelisted.validate("http://192.168.17.11:3000/api/v1");
         assertThat(targetWithPath.base()).isEqualTo("http://192.168.17.11:3000/api/v1");
+
+        var otherAllowedHost = new ProviderTarget(false, "192.168.17.12");
+        assertThat(otherAllowedHost.validate("http://192.168.17.12:3000").base())
+                .isEqualTo("http://192.168.17.12:3000/api/v1");
 
         // Otros hosts privados no permitidos explícitamente siguen siendo rechazados
         assertThatThrownBy(() -> whitelisted.validate("http://192.168.1.1/v1")).isInstanceOf(ApiException.class);
