@@ -68,7 +68,12 @@ final class ProviderTransport {
             request.setConfig(RequestConfig.custom().setAuthenticationEnabled(false)
                     .setResponseTimeout(Timeout.ofMilliseconds(Math.max(1, deadline.remainingNanos() / 1_000_000)))
                     .build());
-            request.setHeader("Authorization", "Bearer " + keys.decrypt(profile.owner(), profile.id(), profile.secret()));
+            String decryptedKey = keys.decrypt(profile.owner(), profile.id(), profile.secret());
+            if (target.host().contains("googleapis.com")) {
+                request.setHeader("x-goog-api-key", decryptedKey);
+            } else {
+                request.setHeader("Authorization", "Bearer " + decryptedKey);
+            }
             request.setHeader("Accept", "application/json");
             if (body != null) request.setEntity(new StringEntity(body.toString(), ContentType.APPLICATION_JSON));
             var cancel = timer.schedule(request::cancel, deadline.remainingNanos(), TimeUnit.NANOSECONDS);
