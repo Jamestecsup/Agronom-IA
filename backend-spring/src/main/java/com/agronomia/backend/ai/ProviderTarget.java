@@ -57,8 +57,9 @@ final class ProviderTarget {
             if (http && Arrays.stream(resolved).anyMatch(ip -> !localAddress(ip) && !explicitlyAllowed)) throw invalid();
 
             String normalizedBase = base.replaceFirst("/+$", "");
-            if (TECSUP_HOST.equals(host) && (path == null || path.isEmpty() || "/".equals(path) || "/api".equals(path))) {
-                normalizedBase = uri.getScheme() + "://" + uri.getRawAuthority() + "/v1";
+            if (TECSUP_HOST.equals(host) && (path == null || path.isEmpty() || "/".equals(path)
+                    || "/api".equals(path) || "/v1".equals(path))) {
+                normalizedBase = uri.getScheme() + "://" + uri.getRawAuthority() + "/api/v1";
             } else if (explicitlyAllowed && (path == null || path.isEmpty() || "/".equals(path))) {
                 normalizedBase = normalizedBase + "/api/v1";
             }
