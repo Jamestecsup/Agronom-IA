@@ -1,8 +1,8 @@
 package com.agronomia.data.repository
 
-import com.agronomia.data.remote.DjangoApiService
-import com.agronomia.data.remote.DjangoCandidateDto
-import com.agronomia.data.remote.DjangoPlantDto
+import com.agronomia.data.remote.UserApiService
+import com.agronomia.data.remote.UserApiCandidateDto
+import com.agronomia.data.remote.UserApiPlantDto
 import com.agronomia.data.remote.NetworkModule
 import com.agronomia.domain.model.MaterialItem
 import com.agronomia.domain.model.PlantResult
@@ -36,7 +36,7 @@ import java.net.UnknownHostException
  * Repositorio de identificación.
  *
  * Todo el análisis (Pl@ntNet + Gemini con las skills) ocurre en el backend
- * Django: la app solo sube las fotos, pide la identificación y, si hay dudas,
+ * Spring Boot: la app solo sube las fotos, pide la identificación y, si hay dudas,
  * confirma la candidata elegida. Las claves de IA viven en el `.env` del
  * backend y no viajan en el APK.
  */
@@ -108,7 +108,7 @@ class PlantRepositoryImpl(
     /** Último lote subido: lo usa [confirmCandidate] para reutilizar Pl@ntNet. */
     private var lastBatchId: String? = null
 
-    private val djangoService: DjangoApiService by lazy { NetworkModule.djangoApiService }
+    private val userApiService: UserApiService by lazy { NetworkModule.userApiService }
 
     override suspend fun analyze(images: List<ByteArray>, organs: List<String>): AnalysisResult =
         withContext(Dispatchers.IO) {
@@ -129,7 +129,7 @@ class PlantRepositoryImpl(
             }
 
             try {
-                // 1. Subir las fotos al backend Django (1 a 5).
+                // 1. Subir las fotos al backend Spring Boot (1 a 5).
                 val parts = pairs.mapIndexed { index, pair ->
                     MultipartBody.Part.createFormData(
                         "photos[]",
@@ -137,7 +137,7 @@ class PlantRepositoryImpl(
                         pair.first.toRequestBody("image/jpeg".toMediaType())
                     )
                 }
-                val upload = djangoService.uploadImages(
+                val upload = userApiService.uploadImages(
                     Constants.backendUrl(Constants.BACKEND_UPLOAD_PATH),
                     parts
                 )
@@ -148,10 +148,10 @@ class PlantRepositoryImpl(
                 }
                 lastBatchId = upload.batchId
 
-                // 2. Django identifica (Pl@ntNet) y genera la ficha (Gemini).
+                // 2. Spring Boot identifica (Pl@ntNet) y genera la ficha (Gemini).
                 // El backend usa un solo órgano por lote: si hay mezcla, auto.
                 val organ = pairs.map { it.second }.distinct().singleOrNull() ?: "auto"
-                val response = djangoService.identify(
+                val response = userApiService.identify(
                     Constants.backendUrl(Constants.BACKEND_IDENTIFY_PATH),
                     upload.batchId.toRequestBody(TEXT_PLAIN),
                     organ.toRequestBody(TEXT_PLAIN)
@@ -230,7 +230,7 @@ class PlantRepositoryImpl(
 
     /**
      * Ejecuta la cadena completa para la candidata elegida por el agricultor.
-     * Django reutiliza el JSON de Pl@ntNet del lote y genera la ficha.
+     * Spring Boot reutiliza el JSON de Pl@ntNet del lote y genera la ficha.
      */
     override suspend fun confirmCandidate(
         candidate: SpeciesCandidate,
@@ -244,7 +244,7 @@ class PlantRepositoryImpl(
                             "Vuelve a escanear la planta para generar su información."
                         )
                     )
-                val response = djangoService.confirm(
+                val response = userApiService.confirm(
                     Constants.backendUrl(Constants.BACKEND_CONFIRM_PATH),
                     batchId.toRequestBody(TEXT_PLAIN),
                     candidate.scientificName.toRequestBody(TEXT_PLAIN)
@@ -279,8 +279,8 @@ class PlantRepositoryImpl(
             }
         }
 
-    /** Convierte la ficha del backend Django al modelo de la app. */
-    private fun DjangoPlantDto.toPlantResult(): PlantResult = PlantResult(
+    /** Convierte la ficha del backend Spring Boot al modelo de la app. */
+    private fun UserApiPlantDto.toPlantResult(): PlantResult = PlantResult(
         commonName = commonName,
         scientificName = scientificName,
         family = family,
@@ -297,7 +297,7 @@ class PlantRepositoryImpl(
     )
 
     /** Convierte una candidata del backend y le añade foto de referencia. */
-    private fun DjangoCandidateDto.toSpeciesCandidate(): SpeciesCandidate {
+    private fun UserApiCandidateDto.toSpeciesCandidate(): SpeciesCandidate {
         val referenceImage = try {
             if (scientificName.isBlank()) "" else fetchCandidateImageUrl(scientificName)
         } catch (_: Exception) {

@@ -16,20 +16,20 @@ import retrofit2.http.Query
 import retrofit2.http.Url
 
 /**
- * Servicio del backend Django (servicio de usuario).
+ * Servicio del backend Spring Boot (servicio de usuario).
  *
  * La URL completa se pasa con [Url] porque la base se configura en
  * `local.properties` (BACKEND_BASE_URL), distinta en emulador y móvil físico.
  */
-interface DjangoApiService {
+interface UserApiService {
 
-    /** Inicia sesión para que Django asocie fotos, identificaciones y chat. */
+    /** Inicia sesión para que Spring Boot asocie fotos, identificaciones y chat. */
     @POST("agronomia-api/api/login")
-    suspend fun login(@Body credentials: DjangoLoginRequest): DjangoLoginResponse
+    suspend fun login(@Body credentials: UserApiLoginRequest): UserApiLoginResponse
 
-    /** Crea una cuenta de usuario para la identidad compartida con Django. */
+    /** Crea una cuenta de usuario para la identidad compartida con Spring Boot. */
     @POST("agronomia-api/api/register")
-    suspend fun register(@Body credentials: DjangoRegisterRequest): DjangoRegisterResponse
+    suspend fun register(@Body credentials: UserApiRegisterRequest): UserApiRegisterResponse
 
     /** Sube 1 a 5 fotos como `photos[]` y devuelve el `batch_id`. */
     @Multipart
@@ -65,7 +65,7 @@ interface DjangoApiService {
     @GET("agronomia-api/api/chat/history")
     suspend fun chatHistory(
         @Query("plant_id") plantId: String
-    ): DjangoChatHistoryResponse
+    ): UserApiChatHistoryResponse
 
     /** Fotos de progreso adjuntas a la conversación de una planta. */
     @GET("agronomia-api/api/chat/images")
@@ -73,7 +73,7 @@ interface DjangoApiService {
         @Query("plant_id") plantId: String
     ): ChatProgressImagesResponse
 
-    /** Chat post-detección (Django usa la skill chat-assistant). */
+    /** Chat post-detección (Spring Boot usa la skill chat-assistant). */
     @Multipart
     @POST
     suspend fun chat(
@@ -81,7 +81,7 @@ interface DjangoApiService {
         @Part("message") message: RequestBody,
         @Part("plant_id") plantId: RequestBody,
         @Part image: MultipartBody.Part? = null
-    ): DjangoChatResponse
+    ): UserApiChatResponse
 
     @Multipart
     @POST("agronomia-api/api/schedule/import")

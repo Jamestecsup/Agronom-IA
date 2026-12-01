@@ -6,13 +6,13 @@ import com.agronomia.domain.model.WordMeaning
 /**
  * Constantes de la app.
  *
- * Las claves de Pl@ntNet y de la IA viven en `backend-django/.env`: aquí solo
+ * Las claves de Pl@ntNet y de la IA viven en la configuración del servidor: aquí solo
  * está la URL del backend, porque la app no habla con esos servicios.
  */
 object Constants {
-    // ---------------- Backend Django (servicio de usuario) ----------------
+    // ---------------- Backend Spring Boot (servicio de usuario) ----------------
     /**
-     * URL base del backend Django. En el emulador, 10.0.2.2 apunta al host.
+     * URL base del backend Spring Boot. En el emulador, 10.0.2.2 apunta al host.
      * En un móvil físico se configura BACKEND_BASE_URL en local.properties.
      */
     val BACKEND_BASE_URL: String = BuildConfig.BACKEND_BASE_URL

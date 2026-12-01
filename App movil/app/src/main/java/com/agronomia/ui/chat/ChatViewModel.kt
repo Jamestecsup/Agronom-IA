@@ -42,7 +42,7 @@ data class ChatUiState(
 /** Chat por identificación; el servidor conserva el historial en la cuenta. */
 class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val service = NetworkModule.djangoApiService
+    private val service = NetworkModule.userApiService
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
     private var historyRequestId = 0

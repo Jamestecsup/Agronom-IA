@@ -21,6 +21,10 @@ cd "App movil"
 La URL de Spring Boot para el emulador se configura en `local.properties` mediante
 `BACKEND_BASE_URL=http://10.0.2.2:8081/`.
 
+Para probar en un teléfono físico conectado a la misma red, configura esa propiedad
+con la IP LAN del equipo que ejecuta Spring Boot (puerto `8081`). En desarrollo,
+Spring escucha en todas las interfaces; permite el puerto `8081` en el firewall.
+
 ## Horario semanal, cuidados y Canvas
 
 La pestaña **Horario semanal** permite importar el PDF oficial de clases. Spring Boot

@@ -59,15 +59,15 @@ object NetworkModule {
             .build()
     }
 
-    // ---------------- Backend Django (servicio de usuario) ----------------
+    // ---------------- Backend Spring Boot (servicio de usuario) ----------------
 
     /**
-     * Cliente del backend Django. El token de usuario identifica al dueño de
+     * Cliente del backend Spring Boot. El token de usuario identifica al dueño de
      * cada registro; las claves de IA siguen solo en el `.env` del servidor.
      */
-    fun createDjangoApiService(
+    fun createUserApiService(
         baseUrl: String = Constants.BACKEND_BASE_URL
-    ): DjangoApiService {
+    ): UserApiService {
         require(baseUrl.isNotBlank()) {
             "BACKEND_BASE_URL no está configurada en local.properties."
         }
@@ -78,12 +78,12 @@ object NetworkModule {
             .client(okHttpClient)
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
-            .create(DjangoApiService::class.java)
+            .create(UserApiService::class.java)
     }
 
 
 
-    val djangoApiService: DjangoApiService by lazy { createDjangoApiService() }
+    val userApiService: UserApiService by lazy { createUserApiService() }
 
     /** Canvas usa su propio token; no se debe enviar el token de la cuenta de Agronom-IA. */
     fun createCanvasApiService(baseUrl: String): com.agronomia.data.canvas.CanvasApiService {

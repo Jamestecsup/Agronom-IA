@@ -4,9 +4,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /*
- * DTOs del backend Django (servicio de usuario).
+ * DTOs del backend Spring Boot (servicio de usuario).
  *
- * El móvil solo manda fotos/mensajes: Django hace Pl@ntNet + Gemini con las
+ * El móvil solo manda fotos/mensajes: Spring Boot hace Pl@ntNet + Gemini con las
  * skills y devuelve la ficha ya armada.
  */
 
@@ -21,20 +21,20 @@ data class UploadResponse(
 )
 
 @Serializable
-data class DjangoLoginRequest(
+data class UserApiLoginRequest(
     val username: String,
     val password: String
 )
 
 @Serializable
-data class DjangoRegisterRequest(
+data class UserApiRegisterRequest(
     val username: String,
     val password: String,
     val email: String? = null
 )
 
 @Serializable
-data class DjangoRegisterResponse(
+data class UserApiRegisterResponse(
     val success: Boolean = false,
     val username: String = "",
     val role: String = "user",
@@ -42,7 +42,7 @@ data class DjangoRegisterResponse(
 )
 
 @Serializable
-data class DjangoLoginResponse(
+data class UserApiLoginResponse(
     val success: Boolean = false,
     val username: String = "",
     val role: String = "user",
@@ -61,52 +61,52 @@ data class UploadedImageDto(
 // ---------- Ficha ----------
 
 @Serializable
-data class DjangoTermDto(
+data class UserApiTermDto(
     val word: String = "",
     val meaning: String = ""
 )
 
 @Serializable
-data class DjangoMaterialDto(
+data class UserApiMaterialDto(
     val name: String = "",
     val detail: String = ""
 )
 
 @Serializable
-data class DjangoSectionDto(
+data class UserApiSectionDto(
     val key: String = "",
     val title: String = "",
     val body: String = "",
-    val terms: List<DjangoTermDto> = emptyList(),
-    val materials: List<DjangoMaterialDto> = emptyList()
+    val terms: List<UserApiTermDto> = emptyList(),
+    val materials: List<UserApiMaterialDto> = emptyList()
 )
 
 @Serializable
-data class DjangoPlantDto(
+data class UserApiPlantDto(
     @SerialName("common_name") val commonName: String = "",
     @SerialName("scientific_name") val scientificName: String = "",
     val authorship: String = "",
     val family: String = "",
     val confidence: Double = 0.0,
-    val sections: List<DjangoSectionDto> = emptyList()
+    val sections: List<UserApiSectionDto> = emptyList()
 )
 
 @Serializable
-data class DjangoCandidateDto(
+data class UserApiCandidateDto(
     @SerialName("scientific_name") val scientificName: String = "",
     @SerialName("common_names") val commonNames: List<String> = emptyList(),
     val family: String = "",
     val confidence: Double = 0.0,
     val hint: String = "",
-    val terms: List<DjangoTermDto> = emptyList()
+    val terms: List<UserApiTermDto> = emptyList()
 )
 
 @Serializable
 data class IdentifyResponse(
     val success: Boolean = false,
     val status: String = "",
-    val plant: DjangoPlantDto? = null,
-    val candidates: List<DjangoCandidateDto> = emptyList(),
+    val plant: UserApiPlantDto? = null,
+    val candidates: List<UserApiCandidateDto> = emptyList(),
     @SerialName("plant_name") val plantName: String = "",
     val message: String? = null,
     val error: String? = null
@@ -133,7 +133,7 @@ data class IdentifiedPlantsResponse(
 // ---------- Chat ----------
 
 @Serializable
-data class DjangoChatMessageDto(
+data class UserApiChatMessageDto(
     val id: String = "",
     val role: String = "",
     val content: String = "",
@@ -157,14 +157,14 @@ data class ChatProgressImagesResponse(
 )
 
 @Serializable
-data class DjangoChatHistoryResponse(
+data class UserApiChatHistoryResponse(
     val success: Boolean = false,
-    val messages: List<DjangoChatMessageDto> = emptyList(),
+    val messages: List<UserApiChatMessageDto> = emptyList(),
     val error: String? = null
 )
 
 @Serializable
-data class DjangoChatResponse(
+data class UserApiChatResponse(
     val success: Boolean = false,
     val reply: String = "",
     val error: String? = null

@@ -33,8 +33,8 @@ android {
             .trim()
             .removeSurrounding("\"")
 
-        // La app solo habla con el backend Django. Las claves de Pl@ntNet y de
-        // Gemini viven en backend-django/.env: nunca se empaquetan en el APK.
+        // La app solo consume la API de usuario de Spring Boot. Las claves de
+        // Pl@ntNet y de IA permanecen en la configuración del servidor.
         buildConfigField("String", "BACKEND_BASE_URL", "\"$backendBaseUrl\"")
     }
 

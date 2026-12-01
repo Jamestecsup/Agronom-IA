@@ -58,8 +58,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.agronomia.data.remote.DjangoLoginRequest
-import com.agronomia.data.remote.DjangoRegisterRequest
+import com.agronomia.data.remote.UserApiLoginRequest
+import com.agronomia.data.remote.UserApiRegisterRequest
 import com.agronomia.data.remote.NetworkModule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -106,8 +106,8 @@ fun UserLoginScreen(onAuthenticated: () -> Unit) {
             try {
                 if (registering) {
                     val created = withContext(Dispatchers.IO) {
-                        NetworkModule.djangoApiService.register(
-                            DjangoRegisterRequest(
+                        NetworkModule.userApiService.register(
+                            UserApiRegisterRequest(
                                 username = cleanUsername,
                                 password = password,
                                 email = email.trim().ifBlank { null }
@@ -123,8 +123,8 @@ fun UserLoginScreen(onAuthenticated: () -> Unit) {
                 }
 
                 val response = withContext(Dispatchers.IO) {
-                    NetworkModule.djangoApiService.login(
-                        DjangoLoginRequest(cleanUsername, password)
+                    NetworkModule.userApiService.login(
+                        UserApiLoginRequest(cleanUsername, password)
                     )
                 }
                 if (!response.success || response.token.isBlank()) {

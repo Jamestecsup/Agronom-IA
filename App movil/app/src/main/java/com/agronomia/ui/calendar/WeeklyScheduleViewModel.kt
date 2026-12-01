@@ -7,7 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.agronomia.data.remote.CarePlanRequest
 import com.agronomia.data.remote.CarePlanTaskDto
 import com.agronomia.data.remote.CareTaskTimeRequest
-import com.agronomia.data.remote.DjangoApiService
+import com.agronomia.data.remote.UserApiService
 import com.agronomia.data.remote.NetworkModule
 import com.agronomia.data.remote.ScheduleClassesRequest
 import com.agronomia.data.remote.WeeklyClassDto
@@ -59,7 +59,7 @@ data class WeeklyScheduleUiState(
 }
 
 class WeeklyScheduleViewModel(application: Application) : AndroidViewModel(application) {
-    private val api: DjangoApiService = NetworkModule.djangoApiService
+    private val api: UserApiService = NetworkModule.userApiService
     private val _uiState = MutableStateFlow(WeeklyScheduleUiState())
     val uiState: StateFlow<WeeklyScheduleUiState> = _uiState.asStateFlow()
 

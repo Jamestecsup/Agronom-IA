@@ -12,5 +12,6 @@
 # Emulador: 10.0.2.2 es la PC anfitriona.
 BACKEND_BASE_URL=http://10.0.2.2:8081/
 #
-# Móvil físico en la misma red: usa la IP de la PC, por ejemplo
+# Móvil físico en la misma red: usa la IP LAN de la PC; Spring debe escuchar en
+# 0.0.0.0 y el firewall debe permitir el puerto 8081. Por ejemplo:
 # BACKEND_BASE_URL=http://192.168.1.20:8081/
