@@ -190,7 +190,8 @@ public class PlantCards {
 
     public String skill(String id) {
         try {
-            return new ClassPathResource("skills/" + id + ".md").getContentAsString(StandardCharsets.UTF_8);
+            return new ClassPathResource("skills/" + id + ".md", PlantCards.class.getClassLoader())
+                    .getContentAsString(StandardCharsets.UTF_8);
         } catch (IOException error) {
             throw new IllegalStateException("Falta una instrucción de IA en el paquete.", error);
         }
