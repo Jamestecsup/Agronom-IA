@@ -40,11 +40,13 @@ class ProviderSecurityTest {
 
         var whitelisted = new ProviderTarget(false, "192.168.17.11");
         var targetWithRoot = whitelisted.validate("http://192.168.17.11:3000");
-        assertThat(targetWithRoot.base()).isEqualTo("http://192.168.17.11:3000/api");
+        assertThat(targetWithRoot.base()).isEqualTo("http://192.168.17.11:3000/v1");
         assertThat(targetWithRoot.host()).isEqualTo("192.168.17.11");
 
-        var targetWithOpenWebUiPath = whitelisted.validate("http://192.168.17.11:3000/api");
-        assertThat(targetWithOpenWebUiPath.base()).isEqualTo("http://192.168.17.11:3000/api");
+        var targetWithLegacyOpenWebUiPath = whitelisted.validate("http://192.168.17.11:3000/api");
+        assertThat(targetWithLegacyOpenWebUiPath.base()).isEqualTo("http://192.168.17.11:3000/v1");
+        var targetWithOpenAiPath = whitelisted.validate("http://192.168.17.11:3000/v1");
+        assertThat(targetWithOpenAiPath.base()).isEqualTo("http://192.168.17.11:3000/v1");
         var targetWithPath = whitelisted.validate("http://192.168.17.11:3000/api/v1");
         assertThat(targetWithPath.base()).isEqualTo("http://192.168.17.11:3000/api/v1");
 

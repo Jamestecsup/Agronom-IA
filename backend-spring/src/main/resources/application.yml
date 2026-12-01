@@ -51,8 +51,8 @@ ai:
   base-url: ${AI_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai/}
   model: ${AI_MODEL:gemini-3.5-flash-lite}
   mobile:
-    qwen-base-url: ${AI_MOBILE_QWEN_BASE_URL:http://192.168.17.11:3000/api}
-    qwen-model: ${AI_MOBILE_QWEN_MODEL:Qwen/Qwen3.6-35B-A3B-FP}
+    qwen-base-url: ${AI_MOBILE_QWEN_BASE_URL:http://192.168.17.11:3000}
+    qwen-model: ${AI_MOBILE_QWEN_MODEL:Qwen/Qwen3.6-35B-A3B-FP8}
     qwen-api-key: ${AI_MOBILE_QWEN_API_KEY:}
     gemini-base-url: ${AI_MOBILE_GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
     gemini-model: ${AI_MOBILE_GEMINI_MODEL:gemini-3.5-flash-lite}
