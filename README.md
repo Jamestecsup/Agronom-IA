@@ -15,21 +15,22 @@ Django conserva su sitio nativo en `/admin/` con CSRF. Los backends comparten My
 ### Arquitectura
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","primaryColor":"#e8f1ff","primaryTextColor":"#111827","primaryBorderColor":"#1d4ed8","lineColor":"#334155","secondaryColor":"#ecfdf5","tertiaryColor":"#fff7ed","textColor":"#111827","mainBkg":"#e8f1ff","nodeBorder":"#1d4ed8","clusterBkg":"#f1f5f9","clusterBorder":"#64748b","edgeLabelBackground":"#ffffff"}}}%%
 flowchart LR
-  subgraph Clientes
-    Android[App Android]
-    WebUsuario[Web de usuario<br/>React :5174]
-    WebAdmin[Panel admin<br/>React :5173]
+  subgraph clientes [Clientes]
+    Android["App Android"]
+    WebUsuario["Web de usuario (React, 5174)"]
+    WebAdmin["Panel de administración (React, 5173)"]
   end
 
-  Spring[Spring Boot :8081<br/>API de usuario]
-  Django[Django :8000<br/>API de administración]
-  MySQL[(MySQL Server 8.4<br/>esquema agronomia)]
-  Uploads[(Archivos privados<br/>UPLOAD_DIR)]
-  PlantNet[Pl@ntNet]
-  Qwen[Qwen]
-  Gemini[Gemini AI Studio]
-  Proveedores[Proveedor IA configurado<br/>o proveedor del sistema]
+  Spring["Spring Boot (API de usuario, 8081)"]
+  Django["Django (API de administración, 8000)"]
+  MySQL[("MySQL Server 8.4 - agronomia")]
+  Uploads[("Archivos privados - UPLOAD_DIR")]
+  PlantNet["Pl@ntNet"]
+  Qwen["Qwen"]
+  Gemini["Gemini AI Studio"]
+  Proveedores["Proveedor IA configurado o del sistema"]
 
   Android -->|/agronomia-api/api/| Spring
   WebUsuario -->|/agronomia-api/api/| Spring
@@ -41,6 +42,15 @@ flowchart LR
   Spring -->|X-Client: mobile| Qwen
   Qwen -->|respaldo| Gemini
   Spring -->|web| Proveedores
+
+  classDef client fill:#f1f5f9,stroke:#475569,color:#111827
+  classDef service fill:#dbeafe,stroke:#1d4ed8,color:#111827
+  classDef storage fill:#dcfce7,stroke:#15803d,color:#111827
+  classDef external fill:#ffedd5,stroke:#c2410c,color:#111827
+  class Android,WebUsuario,WebAdmin client
+  class Spring,Django service
+  class MySQL,Uploads storage
+  class PlantNet,Qwen,Gemini,Proveedores external
 ```
 
 Spring atiende a la app móvil y a la web de usuario; Django atiende al panel de administración. Ambos consultan el mismo esquema e identidad. Para el cliente móvil, Spring prioriza Qwen y usa Gemini como respaldo; el flujo web usa el proveedor configurado para la cuenta o el del sistema.
@@ -50,6 +60,7 @@ Spring atiende a la app móvil y a la web de usuario; Django atiende al panel de
 El diagrama representa las relaciones de clave foránea del esquema compartido descritas por los modelos Django y las migraciones Flyway. `batch_id` y `session_id` son identificadores de agrupación, no claves foráneas.
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","primaryColor":"#e8f1ff","primaryTextColor":"#111827","primaryBorderColor":"#1d4ed8","lineColor":"#334155","textColor":"#111827","entityBkgColor":"#e8f1ff","entityBorderColor":"#1d4ed8","entityTextColor":"#111827","attributeBackgroundColor":"#ffffff","attributeTextColor":"#111827","relationshipLabelBackground":"#ffffff","relationshipLabelColor":"#111827"}}}%%
 erDiagram
   AUTH_USER {
     int id PK
@@ -146,6 +157,7 @@ erDiagram
 Plan estimado para los pendientes anotados en [PROGRESO.md](backend-spring/PROGRESO.md). Las duraciones y el inicio del **7 de diciembre de 2026** son una referencia editable, no fechas comprometidas.
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","primaryColor":"#dbeafe","primaryTextColor":"#111827","primaryBorderColor":"#1d4ed8","lineColor":"#334155","textColor":"#111827","taskBkgColor":"#dbeafe","taskTextColor":"#111827","taskBorderColor":"#1d4ed8","activeTaskBkgColor":"#dcfce7","activeTaskBorderColor":"#15803d","sectionBkgColor":"#f1f5f9","altSectionBkgColor":"#e2e8f0","gridColor":"#cbd5e1"}}}%%
 gantt
   title Plan estimado de pendientes
   dateFormat YYYY-MM-DD
