@@ -598,6 +598,7 @@ h4 {
   background: #f7faf6;
   border-radius: 10px;
   padding: 12px;
+  color: #182a23;
 }
 
 .materials h4 {
@@ -605,7 +606,7 @@ h4 {
   font-size: 12px;
   letter-spacing: 0.6px;
   text-transform: uppercase;
-  color: var(--muted);
+  color: #465b50;
 }
 
 .materials li {
@@ -615,7 +616,7 @@ h4 {
 }
 
 .materials strong {
-  color: var(--green-800);
+  color: #173f32;
 }
 
 .term-dialog {
