@@ -10,6 +10,156 @@ Agronom-IA identifica plantas con Pl@ntNet y genera fichas orientativas de cuida
 
 Django conserva su sitio nativo en `/admin/` con CSRF. Los backends comparten MySQL y la identidad de las cuentas. Spring escribe imágenes, fotos de progreso y PDFs pendientes en un directorio configurable (`UPLOAD_DIR` / `PLANT_UPLOAD_DIR`).
 
+## Diagramas del proyecto
+
+### Arquitectura
+
+```mermaid
+flowchart LR
+  subgraph Clientes
+    Android[App Android]
+    WebUsuario[Web de usuario<br/>React :5174]
+    WebAdmin[Panel admin<br/>React :5173]
+  end
+
+  Spring[Spring Boot :8081<br/>API de usuario]
+  Django[Django :8000<br/>API de administración]
+  MySQL[(MySQL Server 8.4<br/>esquema agronomia)]
+  Uploads[(Archivos privados<br/>UPLOAD_DIR)]
+  PlantNet[Pl@ntNet]
+  Qwen[Qwen]
+  Gemini[Gemini AI Studio]
+  Proveedores[Proveedor IA configurado<br/>o proveedor del sistema]
+
+  Android -->|/agronomia-api/api/| Spring
+  WebUsuario -->|/agronomia-api/api/| Spring
+  WebAdmin -->|/api/admin/| Django
+  Spring -->|datos de usuario| MySQL
+  Django -->|datos de administración| MySQL
+  Spring --> Uploads
+  Spring -->|identificación| PlantNet
+  Spring -->|X-Client: mobile| Qwen
+  Qwen -->|respaldo| Gemini
+  Spring -->|web| Proveedores
+```
+
+Spring atiende a la app móvil y a la web de usuario; Django atiende al panel de administración. Ambos consultan el mismo esquema e identidad. Para el cliente móvil, Spring prioriza Qwen y usa Gemini como respaldo; el flujo web usa el proveedor configurado para la cuenta o el del sistema.
+
+### Modelo entidad-relación (MER)
+
+El diagrama representa las relaciones de clave foránea del esquema compartido descritas por los modelos Django y las migraciones Flyway. `batch_id` y `session_id` son identificadores de agrupación, no claves foráneas.
+
+```mermaid
+erDiagram
+  AUTH_USER {
+    int id PK
+    string username
+    string email
+  }
+  PERFILES_USUARIO {
+    bigint id PK
+    int user_id FK
+    string role
+  }
+  IMAGENES_PLANTA {
+    string id PK
+    int user_id FK
+    string batch_id
+    string relative_path
+  }
+  PROCESOS_IDENTIFICACION {
+    string id PK
+    int user_id FK
+    string batch_id
+    string status
+  }
+  IDENTIFICACIONES_PLANTA {
+    string id PK
+    int user_id FK
+    string batch_id
+    string scientific_name
+  }
+  MENSAJES_CHAT {
+    string id PK
+    int user_id FK
+    string session_id
+    string role
+  }
+  IMAGENES_PROGRESO_CHAT {
+    string id PK
+    int user_id FK
+    string plant_id FK
+    string message_id FK
+  }
+  IMPORTACIONES_HORARIO_PENDIENTES {
+    string id PK
+    int user_id FK
+    string source_pdf
+  }
+  HORARIOS_SEMANALES {
+    int user_id PK
+    json classes
+  }
+  TAREAS_CUIDADO {
+    string id PK
+    int user_id FK
+    string plant_id FK
+    string title
+  }
+  PROVEEDORES_IA {
+    string id PK
+    int usuario_id FK
+    string nombre
+    string estado
+  }
+  PREFERENCIAS_USUARIO {
+    int usuario_id PK
+    string proveedor_id FK
+    json preferencias
+  }
+  USO_IA_DIARIO {
+    int usuario_id PK
+    date fecha PK
+    int llamadas
+  }
+
+  AUTH_USER ||--o| PERFILES_USUARIO : tiene
+  AUTH_USER o|--o{ IMAGENES_PLANTA : sube
+  AUTH_USER o|--o{ PROCESOS_IDENTIFICACION : inicia
+  AUTH_USER o|--o{ IDENTIFICACIONES_PLANTA : obtiene
+  AUTH_USER o|--o{ MENSAJES_CHAT : escribe
+  AUTH_USER ||--o{ IMAGENES_PROGRESO_CHAT : adjunta
+  AUTH_USER ||--o{ IMPORTACIONES_HORARIO_PENDIENTES : importa
+  AUTH_USER ||--o| HORARIOS_SEMANALES : configura
+  AUTH_USER ||--o{ TAREAS_CUIDADO : planifica
+  AUTH_USER ||--o{ PROVEEDORES_IA : configura
+  AUTH_USER ||--o| PREFERENCIAS_USUARIO : define
+  AUTH_USER ||--o{ USO_IA_DIARIO : consume
+  IDENTIFICACIONES_PLANTA ||--o{ IMAGENES_PROGRESO_CHAT : documenta
+  IDENTIFICACIONES_PLANTA ||--o{ TAREAS_CUIDADO : recibe
+  MENSAJES_CHAT ||--o{ IMAGENES_PROGRESO_CHAT : adjunta
+  PROVEEDORES_IA o|--o{ PREFERENCIAS_USUARIO : seleccionado
+```
+
+### Gantt de pendientes
+
+Plan estimado para los pendientes anotados en [PROGRESO.md](backend-spring/PROGRESO.md). Las duraciones y el inicio del **7 de diciembre de 2026** son una referencia editable, no fechas comprometidas.
+
+```mermaid
+gantt
+  title Plan estimado de pendientes
+  dateFormat YYYY-MM-DD
+  axisFormat %d %b
+  section App e IA
+    Prueba móvil con Gemini y backend : 2026-12-07, 3d
+  section Calidad y experiencia
+    Incorporar fuentes WOFF2 con licencia : 2026-12-07, 2d
+    Configurar pruebas UI y auditoría WCAG : 2026-12-09, 5d
+  section Mantenimiento
+    Actualizar Django antes de exposición : 2026-12-09, 5d
+    Validación de regresión previa a demo : 2026-12-16, 2d
+```
+
 ## Inicio rápido (Windows, desarrollo)
 
 Requisitos mínimos: MySQL Server 8.4 en `3306`, JDK 17, Python 3.12 (ver `backend-django/requirements.txt`), Node.js 18+ y npm.
@@ -136,4 +286,4 @@ Esta guía resume el despliegue real del repositorio. Ajusta rutas, usuario del 
 - La API de usuario acepta hasta cinco JPEG/PNG autenticados mediante `Authorization: Bearer`. Conserva rutas de compatibilidad indicadas en Spring.
 - Panel usa token Bearer firmado por Django (8 h); usuario usa token firmado por Spring.
 - Migraciones históricas Django + Flyway (Spring) para evolución del esquema compartido.
-- [Progreso](backend-spring/PROGRESO.md) pandurog
+- [Progreso](backend-spring/PROGRESO.md)

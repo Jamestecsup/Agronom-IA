@@ -1,10 +1,10 @@
 # Progreso
 ## Estado actual
-- Rama: `James` (local), commit reciente `353ca44` (“Nuevo Inicio: IA movil…”).
+- Rama de trabajo: `codex/publish-main`; base publicada en `main` en `1b32ba1`.
 - App movil (Android): sin UI/llamadas de proveedores propios en Ajustes; envia `X-Client: mobile` en todas las peticiones al backend.
 - Backend Spring: si llega `X-Client: mobile`, IA movil usa Qwen primero (`ai.mobile.*`) y respaldo Gemini nativo AI Studio (generateContent). Si no, se mantiene flujo previo (proveedor activo del usuario o sistema) para web.
 - Web-user sin cambios en este flujo.
-- Documentacion: `README.md` (raiz) actualizado con seccion “Despliegue en un servidor”.
+- Documentación: README raíz incluye diagramas Mermaid de arquitectura, MER y Gantt estimado.
 ## Hecho
 - Spring sirve API de usuario y Django la de administracion.
 - Flyway aplico V2 y V3 en MySQL 8.4 descartable.
