@@ -409,6 +409,18 @@ select {
 
 .panel-kicker { display: inline-flex; align-items: center; gap: 6px; color: #7b897e; font-size: 11px; }
 .panel-kicker svg { color: var(--green-700); }
+.service-status { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; color: #7b897e; font-size: 12px; }
+.service-status .status-dot { background: #d5a33b; box-shadow: 0 0 0 4px rgba(213, 163, 59, .14); }
+.service-status.is-online .status-dot { background: #75ad5b; box-shadow: 0 0 0 4px rgba(117, 173, 91, .14); }
+.service-status.is-offline .status-dot { background: #c75b4a; box-shadow: 0 0 0 4px rgba(199, 91, 74, .14); }
+.recent-panel { margin-top: 16px; }
+.recent-list { display: grid; }
+.recent-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+.recent-row:first-child { border-top: 0; }
+.recent-row .names { flex: 1; min-width: 0; }
+.recent-row .names strong, .recent-row .names span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-row time { font-size: 12px; white-space: nowrap; }
+.recent-row .species-icon { flex: 0 0 auto; }
 
 @media (max-width: 980px) {
   .two-cols {

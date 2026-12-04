@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { formatDay } from "../format";
+import { formatDay, formatDateTime } from "../format";
 import Icon from "../components/Icon";
 
 /**
@@ -8,6 +8,9 @@ import Icon from "../components/Icon";
  */
 export default function Dashboard() {
   const [stats, setStats] = useState(null);
+  const [recentPlants, setRecentPlants] = useState([]);
+  const [service, setService] = useState(null);
+  const [activityError, setActivityError] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -18,6 +21,20 @@ export default function Dashboard() {
       })
       .catch((problem) => {
         if (active) setError(problem.message);
+      });
+    api("/api/admin/plants?limit=5")
+      .then((data) => {
+        if (active) setRecentPlants(data);
+      })
+      .catch((problem) => {
+        if (active) setActivityError(problem.message);
+      });
+    api("/api/admin/health")
+      .then((data) => {
+        if (active) setService(data);
+      })
+      .catch(() => {
+        if (active) setService({ status: "error", database: false });
       });
     return () => {
       active = false;
@@ -46,6 +63,10 @@ export default function Dashboard() {
           <span className="eyebrow"><span className="status-dot" /> PANEL DE CONTROL</span>
           <h1>Actividad de Agronom-IA</h1>
           <p>Un vistazo claro a la comunidad, las plantas identificadas y el uso de la aplicación.</p>
+          <div className={`service-status ${service?.database ? "is-online" : service ? "is-offline" : ""}`} role="status">
+            <span className="status-dot" />
+            {service ? (service.database ? "Servicio y base de datos conectados" : "Base de datos no disponible") : "Comprobando servicio…"}
+          </div>
         </div>
         <div className="welcome-art" aria-hidden="true">
           <span className="art-orbit orbit-one" />
@@ -113,6 +134,34 @@ export default function Dashboard() {
             </div>
           )}
         </article>
+      </section>
+
+      <section className="panel recent-panel">
+        <div className="panel-head">
+          <div>
+            <h3>Identificaciones recientes</h3>
+            <p className="panel-subtitle">Últimas plantas registradas por la comunidad</p>
+          </div>
+          <span className="panel-kicker"><Icon name="plant" size={15} /> {recentPlants.length} recientes</span>
+        </div>
+        {activityError ? (
+          <div className="alert error">{activityError}</div>
+        ) : recentPlants.length === 0 ? (
+          <div className="empty">Aún no hay identificaciones registradas.</div>
+        ) : (
+          <div className="recent-list">
+            {recentPlants.map((plant) => (
+              <div className="recent-row" key={plant.id}>
+                <div className="species-icon"><Icon name="plant" size={17} /></div>
+                <div className="names">
+                  <strong>{plant.commonName || plant.scientificName}</strong>
+                  <span>{plant.scientificName} · {plant.username || "Sin usuario"}</span>
+                </div>
+                <time className="muted">{formatDateTime(plant.createdAt)}</time>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </>
   );
