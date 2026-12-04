@@ -32,7 +32,7 @@ class AmbiguousIdentifyTest {
         var json = new ObjectMapper();
         var ai = mock(AiClient.class);
         try (var context = new AnnotationConfigApplicationContext()) {
-            context.setEnvironment(new MockEnvironment());
+            context.setEnvironment(new MockEnvironment().withProperty("AI_CANDIDATE_HINTS", "false"));
             context.registerBean(ObjectMapper.class, () -> json);
             context.registerBean(AiClient.class, () -> ai);
             context.register(PlantCards.class);

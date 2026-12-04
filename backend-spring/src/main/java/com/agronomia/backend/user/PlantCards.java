@@ -55,7 +55,7 @@ public class PlantCards {
     private final ExecutorService enrichment = Executors.newFixedThreadPool(4);
 
     public PlantCards(ObjectMapper mapper, AiClient ai,
-                      @Value("${AI_CANDIDATE_HINTS:false}") boolean candidateHints,
+                      @Value("${AI_CANDIDATE_HINTS:true}") boolean candidateHints,
                       @Value("${AI_SENSITIVE_TERMS:}") String additionalSensitiveTerms) {
         this.mapper = mapper;
         this.ai = ai;
