@@ -607,14 +607,18 @@ h4 {
 
 .term {
   border: none;
-  background: transparent;
-  padding: 0 1px;
-  color: inherit;
+  border-radius: 4px;
+  background: var(--green-50);
+  padding: 0 4px;
+  color: var(--green-800);
   font: inherit;
-  border-bottom: 2px dotted var(--accent, var(--green-700));
+  border-bottom: 2px solid var(--green-700);
   cursor: help;
   font-weight: 600;
 }
+
+.term:hover { box-shadow: 0 1px 0 currentColor; }
+.term:focus-visible { outline: 3px solid var(--green-600); outline-offset: 2px; }
 
 .materials {
   margin-top: 12px;
@@ -662,13 +666,13 @@ h4 {
 
 .term-card h3 {
   margin: 0 0 8px;
-  color: var(--green-700);
+  color: #1f6a41;
 }
 
 .term-card p {
   margin: 0 0 18px;
   line-height: 1.55;
-  color: var(--text);
+  color: #253a2d;
 }
 
 /* ---------- Candidatas ---------- */
