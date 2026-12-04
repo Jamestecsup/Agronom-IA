@@ -488,7 +488,14 @@ h4 {
 .result-head .photo.placeholder {
   display: grid;
   place-items: center;
-  font-size: 54px;
+  color: var(--green-700);
+  background: linear-gradient(145deg, #f2f7ef, #e5efe2);
+}
+
+.placeholder-plant-icon {
+  width: 58px;
+  height: 58px;
+  stroke-width: 1.25;
 }
 
 .result-head h2 {
@@ -544,7 +551,7 @@ h4 {
 
 .section {
   border: 1px solid var(--border);
-  border-left: 5px solid var(--accent, var(--green-700));
+  border-top: 3px solid var(--accent, var(--green-700));
   border-radius: var(--radius);
   background: var(--surface);
   padding: 18px 20px;
@@ -552,12 +559,28 @@ h4 {
 }
 
 .section h3 {
-  margin: 0 0 10px;
+  margin: 0 0 14px;
   font-size: 16px;
-  color: var(--accent, var(--green-800));
+  color: var(--text, #183b23);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
+}
+
+.section-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  color: var(--accent, var(--green-700));
+  background: #f0f6ed;
+}
+
+.category-icon {
+  width: 20px;
+  height: 20px;
 }
 
 .section p {

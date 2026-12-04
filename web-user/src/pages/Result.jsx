@@ -12,15 +12,26 @@ const ACCENTS = {
 };
 
 const ICONS = {
-  description: "📝",
-  light: "☀️",
-  watering: "💧",
-  soil: "🪴",
-  climate: "🌡️",
-  flowering: "🌸",
-  uses: "🍽️",
-  care: "🌱",
+  description: <><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v5h5M10 12h5M10 16h5" /></>,
+  light: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></>,
+  watering: <><path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11Z" /><path d="M9 15a3 3 0 0 0 3 3" /></>,
+  soil: <><path d="M4 7h16M3 12h18M5 17h14" /><path d="M8 7V4m8 8V9m-4 8v3" /></>,
+  climate: <><path d="M14 14.7V5a3 3 0 0 0-6 0v9.7a5 5 0 1 0 6 0Z" /><path d="M11 7v10" /></>,
+  flowering: <><circle cx="12" cy="12" r="2" /><path d="M12 10c-4-7 4-7 0 0Zm2 2c7-4 7 4 0 0Zm-2 2c4 7-4 7 0 0Zm-2-2c-7 4-7-4 0 0Z" /></>,
+  uses: <><path d="M5 4c7 0 12 3 14 9-5 5-12 4-15-1-2-3-1-6 1-8Z" /><path d="M5 20c3-5 6-8 11-10" /></>,
+  care: <><path d="M12 21s-8-4.5-8-11a4.5 4.5 0 0 1 8-2 4.5 4.5 0 0 1 8 2c0 6.5-8 11-8 11Z" /><path d="M9 13c1.5 0 2.5.7 3 2 0-2 1-3 3-3" /></>,
+  tips: <><circle cx="12" cy="12" r="9" /><path d="m8 12 2.5 2.5L16 9" /></>,
+  plant: <><path d="M12 21v-9m0 2c-5 0-8-3-8-8 5 0 8 3 8 8Zm0-3c0-5 3-8 8-8 0 5-3 8-8 8Z" /></>,
 };
+
+function CategoryIcon({ name, className = "category-icon" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICONS[name] || ICONS.plant}
+    </svg>
+  );
+}
 
 /**
  * Ficha de la planta: cabecera con la foto y las 8 categorías. Las palabras
@@ -46,7 +57,7 @@ export default function Result({ entry, onBack }) {
           {entry.photo ? (
             <img className="photo" src={entry.photo} alt={plant.common_name} />
           ) : (
-            <div className="photo placeholder">🌿</div>
+            <div className="photo placeholder"><CategoryIcon name="plant" className="placeholder-plant-icon" /></div>
           )}
 
           <div>
@@ -80,7 +91,7 @@ export default function Result({ entry, onBack }) {
             style={{ "--accent": ACCENTS[section.key] || "#2E7D32" }}
           >
             <h3>
-              <span aria-hidden="true">{ICONS[section.key] || "🌿"}</span>
+              <span className="section-icon"><CategoryIcon name={section.key} /></span>
               {section.title}
             </h3>
 
@@ -105,7 +116,7 @@ export default function Result({ entry, onBack }) {
 
         <article className="section" style={{ "--accent": "#2E7D32" }}>
           <h3>
-            <span aria-hidden="true">✅</span>
+            <span className="section-icon"><CategoryIcon name="tips" /></span>
             Consejos generales
           </h3>
           <ul className="tips">
