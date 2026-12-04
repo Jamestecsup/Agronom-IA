@@ -34,6 +34,9 @@ public class PlantCards {
     private static final Logger LOG = LoggerFactory.getLogger(PlantCards.class);
     private static final Duration MIN_OPTIONAL = Duration.ofSeconds(5);
     private static final int ENRICHMENT_SECONDS = 75;
+    private static final int CANDIDATE_SECONDS = 45;
+    private static final int CANDIDATE_OUTPUT_TOKENS = 200;
+    private static final int MAX_CANDIDATES_PER_REQUEST = 4;
     private static final Map<String, String> ALIASES = Map.of(
             "descripcion", "description", "luz", "light", "riego", "watering", "suelo", "soil",
             "clima", "climate", "floracion", "flowering", "usos", "uses", "cuidados", "care");
@@ -105,16 +108,33 @@ public class PlantCards {
             output.add(item);
         }
         if (!hints || !candidateHints || output.isEmpty()) return output;
-        JsonNode details = optional(client, "candidate-hints", skill("candidate-hints") + """
+        String system = skill("candidate-hints") + """
                 Devuelve un objeto con una clave por nombre científico y valores
                 {"hint":"pista visual","terms":[{"word":"término","meaning":"definición"}]}.
-                """, output.toString(), deadline, 20, false);
+                """;
+        int batchSize = Math.max(1, Math.min(MAX_CANDIDATES_PER_REQUEST,
+                client.outputBudget() / CANDIDATE_OUTPUT_TOKENS));
+        var jobs = new ArrayList<java.util.function.Supplier<JsonNode>>();
+        for (int start = 0; start < output.size(); start += batchSize) {
+            ArrayNode group = mapper.createArrayNode();
+            for (int index = start; index < Math.min(output.size(), start + batchSize); index++) {
+                group.add(output.get(index).deepCopy());
+            }
+            String input = group.toString();
+            jobs.add(() -> optional(client, "candidate-hints", system, input, deadline, CANDIDATE_SECONDS, false));
+        }
+        Map<String, JsonNode> details = new LinkedHashMap<>();
+        batches(jobs, client.concurrency(), result -> result.fields().forEachRemaining(
+                entry -> details.put(entry.getKey(), entry.getValue())));
         for (JsonNode candidate : output) {
             ObjectNode item = (ObjectNode) candidate;
-            JsonNode found = details.path(item.path("scientific_name").asText());
+            JsonNode found = details.getOrDefault(item.path("scientific_name").asText(), mapper.missingNode());
             item.put("hint", limit(clean(found.path("hint")), 800));
             item.set("terms", sanitized(found.path("terms"), "word", "meaning", 80, 300, 6));
         }
+        long described = java.util.stream.StreamSupport.stream(output.spliterator(), false)
+                .filter(candidate -> !candidate.path("hint").asText().isBlank()).count();
+        LOG.info("IA paso=candidate-hints candidatos={} descritos={} lote={}", output.size(), described, batchSize);
         return output;
     }
 
@@ -232,10 +252,15 @@ public class PlantCards {
     private JsonNode optional(AiClient client, String step, String system, String user, AiClient.Deadline deadline,
                               int seconds, boolean retry) {
         AiClient.Deadline allowance = optionalDeadline(step, deadline, seconds);
-        if (allowance == null || !fits(client, system, user)) return mapper.missingNode();
+        if (allowance == null) return mapper.missingNode();
+        if (!fits(client, system, user)) {
+            LOG.info("IA paso={} opcional_omitido motivo=contexto_insuficiente", step);
+            return mapper.missingNode();
+        }
         try {
             return ask(client, step, system, user, allowance, retry).value();
         } catch (AiClient.Failure error) {
+            LOG.info("IA paso={} opcional_fallo tipo={}", step, error.getClass().getSimpleName());
             return mapper.missingNode();
         }
     }
