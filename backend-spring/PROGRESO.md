@@ -8,6 +8,7 @@
 - Web-user sin cambios en este flujo.
 - Documentación: README raíz incluye diagramas Mermaid de arquitectura, MER y Gantt estimado.
 - Web-admin: dashboard muestra estado de conexión de Django/MySQL e identificaciones recientes.
+- Web-admin: conserva historial de cambios de rol/estado, protege al último administrador y exporta estadísticas e identificaciones filtradas en CSV.
 ## Hecho
 - Spring sirve API de usuario y Django la de administracion.
 - Flyway aplico V2 y V3 en MySQL 8.4 descartable.

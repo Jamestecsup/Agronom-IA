@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api } from "../api";
+import { api, downloadFile } from "../api";
 import { formatDateTime, percent } from "../format";
 import Icon from "../components/Icon";
 
@@ -11,6 +11,7 @@ export default function Plants() {
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -39,6 +40,21 @@ export default function Plants() {
     );
   }, [plants, query]);
 
+  async function exportPlants() {
+    setExporting(true);
+    setError("");
+    try {
+      await downloadFile(
+        `/api/admin/plants/export?q=${encodeURIComponent(query.trim())}`,
+        "identificaciones.csv"
+      );
+    } catch (problem) {
+      setError(problem.message);
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <article className="panel">
       <div className="panel-head identification-head">
@@ -46,17 +62,22 @@ export default function Plants() {
           <h3>Identificaciones <span className="result-count">{visiblePlants.length}</span></h3>
           <p className="panel-subtitle">Busca por usuario, nombre de planta o familia</p>
         </div>
-        <label className="search-box identification-search">
-          <Icon name="search" size={18} />
-          <input
-            className="search"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar identificación"
-            aria-label="Buscar por usuario, especie, nombre común o familia"
-          />
-        </label>
+        <div className="toolbar">
+          <label className="search-box identification-search">
+            <Icon name="search" size={18} />
+            <input
+              className="search"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Buscar identificación"
+              aria-label="Buscar por usuario, especie, nombre común o familia"
+            />
+          </label>
+          <button type="button" className="btn" onClick={exportPlants} disabled={exporting}>
+            {exporting ? "Exportando…" : "Exportar CSV"}
+          </button>
+        </div>
       </div>
 
       {error && <div className="alert error">{error}</div>}

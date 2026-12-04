@@ -71,6 +71,27 @@ export async function api(path, options = {}) {
   return data;
 }
 
+export async function downloadFile(path, fallbackName) {
+  const token = getToken();
+  const response = await fetch(path, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (response.status === 401) {
+    clearSession();
+    window.dispatchEvent(new Event("agronomia:unauthorized"));
+    throw new Error("Sesión caducada. Vuelve a entrar.");
+  }
+  if (!response.ok) throw new Error(`Error ${response.status}`);
+  const blob = await response.blob();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = fallbackName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(link.href);
+}
+
 export function login(username, password) {
   return api("/api/admin/auth/login", {
     method: "POST",

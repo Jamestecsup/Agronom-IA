@@ -15,6 +15,9 @@ export default function Users() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [savingId, setSavingId] = useState(null);
+  const [historyUser, setHistoryUser] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -80,6 +83,20 @@ export default function Users() {
     }
   }
 
+  async function showHistory(user) {
+    setHistoryUser(user);
+    setHistory([]);
+    setHistoryLoading(true);
+    setError("");
+    try {
+      setHistory(await api(`/api/admin/users/${user.id}/history`));
+    } catch (problem) {
+      setError(problem.message);
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
   return (
     <article className="panel">
       <div className="panel-head">
@@ -96,6 +113,26 @@ export default function Users() {
 
       {error && <div className="alert error">{error}</div>}
       {notice && <div className="alert ok">{notice}</div>}
+      {historyUser && (
+        <section className="history-panel" aria-live="polite">
+          <div className="panel-head">
+            <h3>Historial de {historyUser.username}</h3>
+            <button type="button" className="btn ghost" onClick={() => setHistoryUser(null)}>Cerrar</button>
+          </div>
+          {historyLoading ? <div className="loading">Cargando historial…</div> : history.length === 0 ? (
+            <div className="empty">No hay cambios de rol o estado registrados.</div>
+          ) : (
+            <ul className="history-list">
+              {history.map((entry) => (
+                <li key={entry.id}>
+                  <span>{entry.change}</span>
+                  <small>{entry.admin} · {formatDateTime(entry.createdAt)}</small>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {loading ? (
         <div className="loading">Cargando usuarios…</div>
@@ -110,7 +147,7 @@ export default function Users() {
               <th>Rol</th>
               <th>Estado</th>
               <th>Alta</th>
-              <th />
+              <th>Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -153,13 +190,16 @@ export default function Users() {
                   </td>
                   <td className="muted">{formatDateTime(user.createdAt)}</td>
                   <td>
-                    <button
-                      className="btn"
-                      disabled={!dirty || savingId === user.id}
-                      onClick={() => save(user)}
-                    >
-                      {savingId === user.id ? "Guardando…" : "Guardar"}
-                    </button>
+                    <div className="toolbar">
+                      <button
+                        className="btn"
+                        disabled={!dirty || savingId === user.id}
+                        onClick={() => save(user)}
+                      >
+                        {savingId === user.id ? "Guardando…" : "Guardar"}
+                      </button>
+                      <button type="button" className="btn ghost" onClick={() => showHistory(user)}>Historial</button>
+                    </div>
                   </td>
                 </tr>
               );

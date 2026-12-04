@@ -1,17 +1,20 @@
 """API del panel React. La identidad se obtiene solo de la cabecera Bearer."""
 
+import csv
 import json
 import time
 from datetime import timedelta, timezone as datetime_timezone
 from functools import wraps
 
+from django.contrib.admin.models import CHANGE, LogEntry
+from django.contrib.contenttypes.models import ContentType
 from django.contrib.auth import authenticate, get_user_model
 from django.core import signing
 from django.core.cache import cache
 from django.db import DatabaseError, connection, transaction
 from django.db.models import Count, Max, Q
 from django.db.models.functions import TruncDate
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 
 from core.models import ChatMessage, PlantIdentification, PlantImage, Profile
@@ -203,6 +206,11 @@ def update_user(request, actor, user_id):
     if active is not None and not isinstance(active, bool):
         raise PanelError(400, "Estado de cuenta inválido.")
     with transaction.atomic():
+        # Serializa cambios de rol/estado entre administradores para impedir
+        # que dos solicitudes simultáneas desactiven al último administrador.
+        list(User.objects.select_for_update().filter(
+            is_active=True, profile__role="admin"
+        ).order_by("pk").values_list("pk", flat=True))
         user = User.objects.select_for_update().filter(pk=user_id).first()
         if user is None:
             raise PanelError(404, "El usuario no existe.")
@@ -210,11 +218,49 @@ def update_user(request, actor, user_id):
         next_active = user.is_active if active is None else active
         if actor.pk == user.pk and (next_role != "admin" or not next_active):
             raise PanelError(400, "No puedes quitarte el rol de administrador ni desactivar tu cuenta.")
+        if user.is_active and _user_row(user)["role"] == "admin" and (next_role != "admin" or not next_active):
+            remaining = User.objects.filter(
+                is_active=True, profile__role="admin"
+            ).exclude(pk=user.pk).exists()
+            if not remaining:
+                raise PanelError(400, "Debe quedar al menos un administrador activo.")
+        previous_role = _user_row(user)["role"]
+        previous_active = user.is_active
         user.is_active = next_active
         user.save(update_fields=["is_active"])
         profile, _ = Profile.objects.update_or_create(user=user, defaults={"role": next_role})
         user.profile = profile
+        changes = []
+        if previous_role != next_role:
+            changes.append(f"rol: {previous_role} → {next_role}")
+        if previous_active != next_active:
+            changes.append(f"estado: {'activo' if previous_active else 'inactivo'} → {'activo' if next_active else 'inactivo'}")
+        if changes:
+            LogEntry.objects.create(
+                user=actor,
+                content_type=ContentType.objects.get_for_model(User),
+                object_id=str(user.pk),
+                object_repr=str(user),
+                action_flag=CHANGE,
+                change_message="; ".join(changes),
+            )
         return JsonResponse(_user_row(user))
+
+
+@endpoint("GET")
+def user_history(_request, _actor_unused, user_id):
+    if not User.objects.filter(pk=user_id).exists():
+        raise PanelError(404, "El usuario no existe.")
+    content_type = ContentType.objects.get_for_model(User)
+    rows = LogEntry.objects.filter(
+        content_type=content_type, object_id=str(user_id)
+    ).select_related("user").order_by("-action_time")[:50]
+    return JsonResponse([{
+        "id": row.pk,
+        "admin": row.user.username,
+        "change": row.change_message,
+        "createdAt": _date(row.action_time),
+    } for row in rows], safe=False)
 
 
 def _activity_row(item):
@@ -228,9 +274,39 @@ def _activity_row(item):
 
 @endpoint("GET")
 def plants(request, _actor_unused):
-    rows = PlantIdentification.objects.select_related("user").order_by("-created_at")[:_limit(request, 50)]
+    rows = _filtered_plants(request).select_related("user").order_by("-created_at")[:_limit(request, 50)]
     return JsonResponse([_activity_row(row) | {"scientificName": row.scientific_name, "commonName": row.common_name,
            "family": row.family, "confidence": row.confidence} for row in rows], safe=False)
+
+
+def _filtered_plants(request):
+    rows = PlantIdentification.objects.all()
+    term = request.GET.get("q", "").strip()
+    if term:
+        rows = rows.filter(
+            Q(scientific_name__icontains=term) | Q(common_name__icontains=term)
+            | Q(family__icontains=term) | Q(user__username__icontains=term)
+        )
+    return rows
+
+
+@endpoint("GET")
+def export_plants(_request, _actor_unused):
+    rows = _filtered_plants(_request).select_related("user").order_by("-created_at")
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="identificaciones.csv"'
+    response.write("\ufeff")
+    writer = csv.writer(response)
+    writer.writerow(["Usuario", "Nombre común", "Nombre científico", "Familia", "Confianza", "Fecha"])
+    for plant in rows.iterator(chunk_size=500):
+        values = [
+            plant.user.username if plant.user_id else "Sin usuario",
+            plant.common_name, plant.scientific_name, plant.family,
+            plant.confidence, _date(plant.created_at),
+        ]
+        # Evita que Excel interprete datos de texto como fórmulas.
+        writer.writerow([("'" + value if isinstance(value, str) and value.startswith(("=", "+", "-", "@")) else value) for value in values])
+    return response
 
 
 @endpoint("GET")

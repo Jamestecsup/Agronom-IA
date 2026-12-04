@@ -11,6 +11,31 @@ export default function Dashboard() {
   const [recentPlants, setRecentPlants] = useState([]);
   const [service, setService] = useState(null);
   const [activityError, setActivityError] = useState("");
+  function exportStats() {
+    if (!stats) return;
+    const rows = [
+      ["Tipo", "Nombre", "Fecha", "Cantidad"],
+      ["Resumen", "Usuarios", "", stats.users],
+      ["Resumen", "Identificaciones", "", stats.plants],
+      ["Resumen", "Fotos subidas", "", stats.images],
+      ["Resumen", "Mensajes de chat", "", stats.chats],
+      ...stats.daily.map((day) => ["Actividad diaria", "Identificaciones", day.date, day.count]),
+      ...stats.topSpecies.map((species) => ["Especie", species.scientificName, "", species.count]),
+    ];
+    const escapeCell = (value) => {
+      const safe = String(value ?? "").replace(/^[=+@-]/, "'$&");
+      return `"${safe.replaceAll('"', '""')}"`;
+    };
+    const blob = new Blob(["\ufeff", rows.map((row) => row.map(escapeCell).join(",")).join("\r\n")], {
+      type: "text/csv;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "estadisticas-agronom-ia.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -67,6 +92,9 @@ export default function Dashboard() {
             <span className="status-dot" />
             {service ? (service.database ? "Servicio y base de datos conectados" : "Base de datos no disponible") : "Comprobando servicio…"}
           </div>
+          <button type="button" className="btn stats-export" onClick={exportStats} disabled={!stats}>
+            Exportar estadísticas CSV
+          </button>
         </div>
         <div className="welcome-art" aria-hidden="true">
           <span className="art-orbit orbit-one" />

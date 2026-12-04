@@ -11,6 +11,8 @@ urlpatterns = [
     path("stats", csrf_exempt(panel_api.stats)),
     path("users", csrf_exempt(panel_api.users)),
     path("users/<int:user_id>", csrf_exempt(panel_api.update_user)),
+    path("users/<int:user_id>/history", csrf_exempt(panel_api.user_history)),
     path("plants", csrf_exempt(panel_api.plants)),
+    path("plants/export", csrf_exempt(panel_api.export_plants)),
     path("chats", csrf_exempt(panel_api.chats)),
 ]
