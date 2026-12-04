@@ -88,13 +88,6 @@ export default function Dashboard() {
           <span className="eyebrow"><span className="status-dot" /> PANEL DE CONTROL</span>
           <h1>Actividad de Agronom-IA</h1>
           <p>Un vistazo claro a la comunidad, las plantas identificadas y el uso de la aplicación.</p>
-          <div className={`service-status ${service?.database ? "is-online" : service ? "is-offline" : ""}`} role="status">
-            <span className="status-dot" />
-            {service ? (service.database ? "Servicio y base de datos conectados" : "Base de datos no disponible") : "Comprobando servicio…"}
-          </div>
-          <button type="button" className="btn stats-export" onClick={exportStats} disabled={!stats}>
-            Exportar estadísticas CSV
-          </button>
         </div>
         <div className="welcome-art" aria-hidden="true">
           <span className="art-orbit orbit-one" />
@@ -103,6 +96,16 @@ export default function Dashboard() {
           <div className="art-spark"><Icon name="sparkle" size={25} /></div>
         </div>
       </section>
+
+      <div className="dashboard-actions">
+        <div className={`service-status ${service?.database ? "is-online" : service ? "is-offline" : ""}`} role="status">
+          <span className="status-dot" />
+          {service ? (service.database ? "Servicio y base de datos conectados" : "Base de datos no disponible") : "Comprobando servicio…"}
+        </div>
+        <button type="button" className="btn stats-export" onClick={exportStats} disabled={!stats}>
+          Exportar estadísticas CSV
+        </button>
+      </div>
 
       <section className="cards">
         {metrics.map((metric) => (

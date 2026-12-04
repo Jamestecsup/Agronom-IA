@@ -7,7 +7,7 @@
 - Qwen local Tecsup usa `/api/v1` y el modelo FP8; bases raíz, `/api` y `/v1` se normalizan solo para ese host. Otros proveedores y Gemini no cambian.
 - Web-user sin cambios en este flujo.
 - Documentación: README raíz incluye diagramas Mermaid de arquitectura, MER y Gantt estimado.
-- Web-admin: dashboard muestra estado de conexión de Django/MySQL e identificaciones recientes.
+- Web-admin: dashboard muestra estado de conexión, identificaciones recientes y exportación CSV alineada debajo del banner.
 - Web-admin: conserva historial de cambios de rol/estado, protege al último administrador y exporta estadísticas e identificaciones filtradas en CSV.
 ## Hecho
 - Spring sirve API de usuario y Django la de administracion.
