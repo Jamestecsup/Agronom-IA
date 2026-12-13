@@ -37,7 +37,7 @@ function CategoryIcon({ name, className = "category-icon" }) {
  * Ficha de la planta: cabecera con la foto y las 8 categorías. Las palabras
  * del glosario se pueden pulsar para ver su significado.
  */
-export default function Result({ entry, onBack }) {
+export default function Result({ entry, onBack, action }) {
   const [term, setTerm] = useState(null);
   const plant = entry.plant;
   const confidence = Math.round((plant.confidence || 0) * 100);
@@ -78,6 +78,7 @@ export default function Result({ entry, onBack }) {
                 />
               </span>
             </div>
+            {action && <div className="result-actions">{action}</div>}
           </div>
         </div>
       </div>

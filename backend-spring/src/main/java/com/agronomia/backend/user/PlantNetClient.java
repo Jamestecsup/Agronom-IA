@@ -24,6 +24,7 @@ import java.util.List;
 @Component
 public class PlantNetClient {
     public record Photo(Path path, String mimeType) {}
+    public record Probe(String account, String plan, String status, long latencyMs) {}
 
     private final java.net.http.HttpClient transport = java.net.http.HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(90)).build();
@@ -57,7 +58,7 @@ public class PlantNetClient {
 
     public JsonNode identify(List<Photo> photos, String organ, AiClient.Deadline deadline, String apiKey) {
         String credential = apiKey == null || apiKey.isBlank() ? key : apiKey;
-        if (credential.isBlank()) throw unavailable();
+        if (credential.isBlank()) throw missingKey();
         var parts = new LinkedMultiValueMap<String, Object>();
         for (Photo photo : photos) {
             HttpHeaders headers = new HttpHeaders();
@@ -86,7 +87,44 @@ public class PlantNetClient {
         }
     }
 
+    /**
+     * Comprueba la credencial contra el contrato de Pl@ntNet. No envía ninguna
+     * imagen, así que sirve como prueba rápida desde Ajustes.
+     */
+    public Probe probe(String apiKey) {
+        String credential = apiKey == null || apiKey.isBlank() ? key : apiKey;
+        if (credential.isBlank()) throw missingKey();
+        var uri = UriComponentsBuilder.fromUriString(base).pathSegment("v2", "subscription")
+                .queryParam("api-key", credential).build().encode().toUri();
+        var factory = new JdkClientHttpRequestFactory(transport);
+        factory.setReadTimeout(Duration.ofSeconds(15));
+        var http = RestClient.builder().requestFactory(factory).build();
+        long started = System.nanoTime();
+        try {
+            JsonNode response = http.get().uri(uri).retrieve().body(JsonNode.class);
+            if (response == null || !response.isObject()) throw invalidKey();
+            return new Probe(response.path("account").path("username").asText(""),
+                    response.path("contract").path("plan").asText(""),
+                    response.path("contract").path("status").asText(""),
+                    (System.nanoTime() - started) / 1_000_000);
+        } catch (RestClientResponseException error) {
+            int status = error.getStatusCode().value();
+            if (status == 401 || status == 403) throw invalidKey();
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "No se pudo verificar la clave de Pl@ntNet.");
+        } catch (RestClientException error) {
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "No se pudo verificar la clave de Pl@ntNet.");
+        }
+    }
+
     private static ApiException unavailable() {
         return new ApiException(HttpStatus.BAD_GATEWAY, "No se pudo consultar Pl@ntNet.");
+    }
+
+    private static ApiException missingKey() {
+        return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Falta configurar la clave de Pl@ntNet.");
+    }
+
+    private static ApiException invalidKey() {
+        return new ApiException(HttpStatus.BAD_REQUEST, "La clave de Pl@ntNet no es válida.");
     }
 }

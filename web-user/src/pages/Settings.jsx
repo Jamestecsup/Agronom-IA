@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { OPTIONS, DEFAULT_APPEARANCE, saveAppearance } from "../appearance";
 import { deleteAllChats, deleteChat, getPlantNetKey, listIdentifiedPlants, listPresets, listProviders,
-  probeProvider, removePlantNetKey, removeProvider, savePlantNetKey, savePreferences, saveProvider,
+  probePlantNetKey, probeProvider, removePlantNetKey, removeProvider, savePlantNetKey, savePreferences, saveProvider,
   selectProvider } from "../api";
 import ConfirmDialog from "../components/ConfirmDialog";
 
@@ -23,6 +23,7 @@ export default function Settings({ username, appearance, onAppearance }) {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [plantNet, setPlantNet] = useState(null);
+  const [plantNetTest, setPlantNetTest] = useState(null);
   useEffect(() => {
     let active = true;
     Promise.all([listProviders(), listPresets(), listIdentifiedPlants(), getPlantNetKey()])
@@ -88,8 +89,18 @@ export default function Settings({ username, appearance, onAppearance }) {
     const form = event.currentTarget;
     const value = String(new FormData(form).get("plantnet_key") || "").trim();
     form.reset();
+    setPlantNetTest(null);
     if (!value) return;
     perform(async () => setPlantNet(await savePlantNetKey(value)), "Clave de Pl@ntNet guardada.");
+  }
+
+  function testPlantNet(form) {
+    if (busy) return;
+    const value = String(new FormData(form).get("plantnet_key") || "").trim();
+    setPlantNetTest(null);
+    perform(async () => {
+      setPlantNetTest(await probePlantNetKey(value || undefined));
+    }, "La clave de Pl@ntNet funciona.");
   }
 
   const defaults = edit || presets[preset] || {};
@@ -162,27 +173,33 @@ export default function Settings({ username, appearance, onAppearance }) {
       </section>
       <section className="card inset" aria-labelledby="plantnet-heading">
         <h2 id="plantnet-heading">Pl@ntNet</h2>
-        <p>Puedes usar tu propia clave de Pl@ntNet. Si no configuras una, se usa la del sistema cuando esté disponible.</p>
+        <p>La clave de Pl@ntNet es obligatoria para identificar plantas. Guarda la tuya aquí; si no, se usa la del sistema.</p>
         {!plantNet && !error && <p role="status">Cargando credencial…</p>}
         {plantNet && <p>
           {plantNet.source === "user" ? `Usando tu clave terminada en ${plantNet.key_suffix}.`
             : plantNet.source === "system" ? "Usando la clave del sistema."
-            : "No hay ninguna clave configurada; la identificación no estará disponible."}
+            : "No hay ninguna clave configurada: la identificación no funcionará hasta que guardes una."}
         </p>}
         <form onSubmit={submitPlantNet}>
           <label>{plantNet?.user_configured ? "Nueva clave (opcional)" : "Clave de Pl@ntNet"}
-            <input name="plantnet_key" type="password" required={!plantNet?.user_configured}
+            <input name="plantnet_key" type="password" required={plantNet?.source === "none"}
               minLength={8} maxLength={1024} autoComplete="new-password" />
           </label>
           <div className="actions">
             <button className="btn" disabled={busy}>Guardar clave</button>
+            <button type="button" className="btn ghost" disabled={busy}
+              onClick={(event) => testPlantNet(event.currentTarget.form)}>Probar clave</button>
             {plantNet?.user_configured && <button type="button" className="btn ghost" disabled={busy}
-              onClick={() => perform(async () => setPlantNet(await removePlantNetKey()),
+              onClick={() => perform(async () => { setPlantNetTest(null); setPlantNet(await removePlantNetKey()); },
                 "Clave eliminada. Se usará la del sistema.")}>
               Quitar mi clave
             </button>}
           </div>
         </form>
+        {plantNetTest && <p className="hint" role="status">
+          Clave válida{plantNetTest.plan ? ` · plan ${plantNetTest.plan}` : ""}
+          {plantNetTest.status ? ` (${plantNetTest.status})` : ""} · {plantNetTest.latency_ms} ms.
+        </p>}
       </section>
       <section className="card inset" aria-labelledby="privacy-heading">
         <h2 id="privacy-heading">Datos y privacidad</h2>

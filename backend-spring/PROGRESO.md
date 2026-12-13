@@ -10,7 +10,7 @@
 - Web-admin: dashboard muestra estado de conexión, identificaciones recientes y exportación CSV alineada debajo del banner.
 - Web-admin: conserva historial de cambios de rol/estado, protege al último administrador y exporta estadísticas e identificaciones filtradas en CSV.
 - Exportaciones CSV: la de identificaciones se sirve en streaming (no carga toda la tabla en memoria) y ambas escapan fórmulas que empiezan por = + - @, tab o CR.
-- Web-user: en Ajustes el usuario puede guardar su propia clave de Pl@ntNet (cifrada, solo se muestra el sufijo); sin clave propia se usa `PLANTNET_API_KEY` del sistema.
+- Web-user: la clave de Pl@ntNet es obligatoria para identificar; Ajustes permite guardar la propia (cifrada, solo sufijo), probarla contra Pl@ntNet y recurrir a `PLANTNET_API_KEY` si no hay propia.
 - Web-user: categorías de la ficha usan iconos SVG y términos del glosario con fondo/contraste visibles también en modo oscuro.
 - Spring: pistas de candidatas activadas por defecto y agrupadas según el límite de salida del proveedor; un lote fallido deja las candidatas sin pista y solo registra el tipo de error.
 - Pruebas: Spring completo OK, Django 6 OK y build de web-admin/web-user OK.

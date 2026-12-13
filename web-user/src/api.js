@@ -28,6 +28,7 @@ export const savePreferences = (preferences) => scopedChange("/preferences", "PU
 export const listProviders = () => cached("/ai/providers");
 export const getPlantNetKey = () => cached("/plantnet/key");
 export const savePlantNetKey = (apiKey) => scopedChange("/plantnet/key", "PUT", { api_key: apiKey });
+export const probePlantNetKey = (apiKey) => scopedChange("/plantnet/key/test", "POST", apiKey ? { api_key: apiKey } : {});
 export const removePlantNetKey = () => scopedChange("/plantnet/key", "DELETE");
 export const listPresets = () => cached("/ai/presets");
 export const getCapabilities = () => cached("/ai/capabilities");
@@ -80,12 +81,13 @@ async function request(url, options = {}) {
 }
 
 function userFacingError(status, detail = "") {
-  const technical = /Pl@ntNet|Gemini|HTTP\s*\d{3}|statusCode|Unsupported file type|Bad Request|API_KEY|traceback|exception|SQL|database|JSON|\{\s*"/i.test(detail);
+  const credentialDetail = /^(La clave|Falta configurar la clave|No se pudo verificar la clave)/i.test(detail);
+  const technical = !credentialDetail && /Pl@ntNet|Gemini|HTTP\s*\d{3}|statusCode|Unsupported file type|Bad Request|API_KEY|traceback|exception|SQL|database|JSON|\{\s*"/i.test(detail);
   const safeDetail = detail && detail.length < 240 && !technical;
 
   if (status === 502) return "El proveedor no pudo completar la consulta. Puedes volver a intentarlo.";
   if (status >= 500) {
-    if (safeDetail && /^(No pudimos|No se pudo|El servicio)/i.test(detail)) return detail;
+    if (safeDetail && /^(No pudimos|No se pudo|El servicio|Falta)/i.test(detail)) return detail;
     return "No pudimos completar la solicitud. Inténtalo de nuevo.";
   }
   if (status === 413) return "La foto es demasiado pesada. Elige una imagen más ligera.";

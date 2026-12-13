@@ -23,6 +23,12 @@ export default function Plant({ id }) {
   }, [id]);
   if (error) return <p role="alert">{error}</p>;
   if (!entry) return <p role="status">Cargando la ficha…</p>;
-  return <><Link className="btn ghost" to={"/chat?plant=" + id}>Abrir conversación</Link>
-    <Result entry={entry} onBack={() => navigate("/garden")} /></>;
+  return <Result entry={entry} onBack={() => navigate("/garden")}
+    action={<Link className="btn" to={"/chat?plant=" + id}>
+      <svg className="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.9 8.9 0 0 1-3.8-.9L3 21l1.9-5.7a8.9 8.9 0 0 1-.9-3.8A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z" />
+      </svg>
+      Abrir conversación
+    </Link>} />;
 }

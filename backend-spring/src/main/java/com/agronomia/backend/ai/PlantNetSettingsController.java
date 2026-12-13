@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -53,6 +54,25 @@ public class PlantNetSettingsController {
         long user = accounts.requireUser(token);
         keys.delete(user);
         return ok(view(user));
+    }
+
+    @PostMapping("/plantnet/key/test")
+    ResponseEntity<?> test(@RequestHeader(name = "Authorization", required = false) String token,
+                           @RequestBody(required = false) JsonNode body) {
+        long user = accounts.requireUser(token);
+        String candidate = body == null ? "" : body.path("api_key").asText("");
+        String stored = keys.key(user);
+        String credential = !candidate.isBlank() ? candidate : stored;
+        String source = !candidate.isBlank() ? "candidate" : !stored.isBlank() ? "user"
+                : plantNet.configured() ? "system" : "none";
+        var probe = plantNet.probe(credential);
+        return ok(mapper.createObjectNode()
+                .put("ok", true)
+                .put("source", source)
+                .put("account", probe.account())
+                .put("plan", probe.plan())
+                .put("status", probe.status())
+                .put("latency_ms", probe.latencyMs()));
     }
 
     private ObjectNode view(long user) {

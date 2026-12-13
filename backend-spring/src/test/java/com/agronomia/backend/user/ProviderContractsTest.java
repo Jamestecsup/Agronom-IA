@@ -122,6 +122,32 @@ class ProviderContractsTest {
                 .isInstanceOf(com.agronomia.backend.images.ApiException.class);
     }
 
+    @Test
+    void plantNetProbeChecksTheCredentialAgainstTheContract() {
+        server.createContext("/v2/subscription", exchange -> {
+            String query = exchange.getRequestURI().getQuery();
+            if (query != null && query.contains("api-key=bad-key")) {
+                send(exchange, 401, "{\"error\":\"Invalid API key\"}");
+                return;
+            }
+            send(exchange, 200, """
+                    {"account":{"username":"huerto"},"contract":{"plan":"free","status":"active"}}
+                    """);
+        });
+        var plant = new PlantNetClient(base, "system-key", "all", "es");
+        var probe = plant.probe("");
+        assertThat(probe.account()).isEqualTo("huerto");
+        assertThat(probe.plan()).isEqualTo("free");
+        assertThat(probe.status()).isEqualTo("active");
+        assertThat(probe.latencyMs()).isGreaterThanOrEqualTo(0);
+        assertThatThrownBy(() -> plant.probe("bad-key"))
+                .isInstanceOfSatisfying(com.agronomia.backend.images.ApiException.class,
+                        error -> assertThat(error.getMessage()).contains("no es válida"));
+        var missing = new PlantNetClient(base, "", "all", "es");
+        assertThatThrownBy(() -> missing.probe(""))
+                .isInstanceOf(com.agronomia.backend.images.ApiException.class);
+    }
+
     private void completion(HttpExchange exchange, String content) throws IOException {
         var response = Map.of("choices", List.of(Map.of("message", Map.of("content", content))));
         send(exchange, 200, json.writeValueAsString(response));
