@@ -24,11 +24,14 @@ export default function Chat({ initialPlant = "" }) {
   const bodyRef = useRef(null);
   const followLatest = useRef(true);
   const photoInput = useRef(null);
+  const inputRef = useRef(null);
   const submitting = useRef(false);
   const activePlantId = useRef(selectedId);
   activePlantId.current = selectedId;
   const selectedPlant = plants.find((plant) => plant.id === selectedId);
   const conversations = plants.filter((plant) => plant.hasChat);
+  const listed = selectedPlant && !selectedPlant.hasChat ? [selectedPlant, ...conversations] : conversations;
+  const suggestions = ["¿Cuánto debo regarla?", "¿Qué luz necesita?", "¿Cómo evito plagas?"];
 
   useEffect(() => {
     let active = true;
@@ -158,16 +161,20 @@ export default function Chat({ initialPlant = "" }) {
 
   return (
     <section className="chat-page">
-      <aside className="chat-plant-list">
+      <aside className="chat-plant-list" aria-label="Conversaciones">
         <div className="chat-page-heading">
-          <div>
-            <h2>Conversaciones</h2>
-          </div>
+          <h2>Conversaciones</h2>
+          {conversations.length > 0 && (
+            <span className="chat-count" aria-label={`${conversations.length} conversaciones`}>{conversations.length}</span>
+          )}
         </div>
         {loadingPlants ? (
-          <p className="muted">Cargando conversaciones…</p>
-        ) : conversations.length === 0 ? (
-          <p className="chat-empty-list">Aún no tienes conversaciones.</p>
+          <p className="chat-empty-list">Cargando conversaciones…</p>
+        ) : listed.length === 0 ? (
+          <div className="chat-empty-list">
+            <span className="chat-empty-icon" aria-hidden="true">✿</span>
+            <p>Aún no tienes conversaciones.</p>
+          </div>
         ) : (
           <>
             <label className="chat-plant-picker">
@@ -180,7 +187,7 @@ export default function Chat({ initialPlant = "" }) {
               </select>
             </label>
             <div className="chat-plant-options">
-              {conversations.map((plant) => (
+              {listed.map((plant) => (
                 <button
                   key={plant.id}
                   className={`chat-plant-option ${selectedId === plant.id ? "active" : ""}`}
@@ -188,24 +195,45 @@ export default function Chat({ initialPlant = "" }) {
                   aria-pressed={selectedId === plant.id}
                   onClick={() => selectPlant(plant.id)}
                 >
+                  <span className="chat-plant-thumb" aria-hidden="true">
+                    <Cover id={plant.id} alt="" />
+                  </span>
                   <span className="chat-plant-copy">
                     <strong>{plant.common_name || plant.scientific_name}</strong>
                     <em>{plant.scientific_name}</em>
-                    <small>{new Date(plant.created_at).toLocaleDateString("es-PE")}</small>
+                  </span>
+                  <span className="chat-plant-date">
+                    {plant.hasChat
+                      ? new Date(plant.created_at).toLocaleDateString("es-PE", { day: "numeric", month: "short" })
+                      : "Nueva"}
                   </span>
                 </button>
               ))}
             </div>
           </>
         )}
-        <Link to="/garden">Iniciar un chat desde mi jardín</Link>
+        <Link className="chat-garden-link" to="/garden">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Iniciar un chat desde mi jardín
+        </Link>
       </aside>
 
       <div className="chat-conversation">
         <header className="chat-conversation-head">
-          {selectedPlant && <Cover id={selectedPlant.id} alt={selectedPlant.common_name || selectedPlant.scientific_name} />}
+          {selectedPlant ? (
+            <span className="chat-head-avatar">
+              <Cover id={selectedPlant.id} alt={selectedPlant.common_name || selectedPlant.scientific_name} />
+            </span>
+          ) : (
+            <span className="chat-head-avatar chat-head-avatar-empty" aria-hidden="true">
+              <PlantPhoto />
+            </span>
+          )}
           <div className="chat-conversation-title">
-            <span className="chat-head-eyebrow">CONVERSACIÓN DE CUIDADO</span>
+            <span className="chat-head-eyebrow"><i aria-hidden="true" />Asistente botánico</span>
             <strong>{selectedPlant?.common_name || selectedPlant?.scientific_name || "Chat botánico"}</strong>
             <span>
               {selectedPlant
@@ -234,44 +262,89 @@ export default function Chat({ initialPlant = "" }) {
           }}>
           {!selectedPlant && !loadingPlants && (
             <div className="chat-welcome">
-              <PlantPhoto className="chat-welcome-photo" alt="Ilustración botánica" />
+              <span className="chat-welcome-avatar chat-welcome-avatar-empty" aria-hidden="true">
+                <PlantPhoto />
+              </span>
               <h3>Tu asistente botánico</h3>
               <p>Elige una planta en tu jardín y abre su ficha para iniciar una conversación.</p>
+              <Link className="chat-welcome-link" to="/garden">Ir a mi jardín</Link>
             </div>
           )}
-          {selectedPlant && loadingHistory && <p className="muted">Recuperando conversación…</p>}
+          {selectedPlant && loadingHistory && <p className="chat-status" role="status">Recuperando conversación…</p>}
           {selectedPlant && !loadingHistory && messages.length === 0 && (
             <div className="chat-welcome">
-              <PlantPhoto
-                className="chat-welcome-photo"
-                alt={`Foto de ${selectedPlant.common_name || selectedPlant.scientific_name}`}
-              />
+              <span className="chat-welcome-avatar">
+                <Cover id={selectedPlant.id} alt="" />
+              </span>
               <h3>Conversemos sobre {selectedPlant.common_name || selectedPlant.scientific_name}</h3>
               <p>Pregúntame sobre sus cuidados, riego, luz, suelo o posibles plagas.</p>
+              <div className="chat-suggestions">
+                {suggestions.map((question) => (
+                  <button key={question} type="button" className="chat-suggestion" onClick={() => {
+                    setDraft(question);
+                    inputRef.current?.focus();
+                  }}>{question}</button>
+                ))}
+              </div>
             </div>
           )}
           {messages.map((message) => (
             <div key={message.id} className={`chat-message ${message.role}`}>
-              {message.role === "assistant" ? <Markdown text={message.content} /> : message.content}
+              {message.role === "assistant" && (
+                <span className="chat-avatar" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
+                    strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 21v-9m0 2c-5 0-8-3-8-8 5 0 8 3 8 8Zm0-3c0-5 3-8 8-8 0 5-3 8-8 8Z" />
+                  </svg>
+                </span>
+              )}
+              <div className="chat-bubble">
+                {message.role === "assistant" ? <Markdown text={message.content} /> : message.content}
+              </div>
             </div>
           ))}
-          {busy && <div className="chat-message assistant muted" role="status">Escribiendo…</div>}
+          {busy && (
+            <div className="chat-message assistant" role="status">
+              <span className="chat-avatar" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
+                  strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 21v-9m0 2c-5 0-8-3-8-8 5 0 8 3 8 8Zm0-3c0-5 3-8 8-8 0 5-3 8-8 8Z" />
+                </svg>
+              </span>
+              <div className="chat-bubble chat-typing">
+                <span /><span /><span />
+                <em className="chat-visually-hidden">Escribiendo…</em>
+              </div>
+            </div>
+          )}
           {error && <div className="alert error" role="alert">{error}</div>}
         </div>
 
         <form className="chat-page-form" onSubmit={submit}>
-          <input
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder={selectedPlant ? "Escribe tu pregunta…" : "Primero identifica una planta"}
-            disabled={!selectedPlant || busy || loadingHistory}
-            aria-label="Mensaje para el asistente botánico"
-            maxLength={4000}
-          />
-          <div className="chat-photo-control">
-            <button className="btn ghost" type="button" disabled={!selectedPlant || busy || !vision?.available}
+          {photo && (
+            <div className="chat-photo-chip">
+              <span>{photo.name}</span>
+              <button type="button" aria-label="Quitar foto" onClick={() => setPhoto(null)}>×</button>
+            </div>
+          )}
+          <div className="chat-composer">
+            <input
+              ref={inputRef}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder={selectedPlant ? "Escribe tu pregunta…" : "Primero identifica una planta"}
+              disabled={!selectedPlant || busy || loadingHistory}
+              aria-label="Mensaje para el asistente botánico"
+              maxLength={4000}
+            />
+            <button className="chat-icon-btn" type="button" disabled={!selectedPlant || busy || !vision?.available}
+              aria-label="Adjuntar foto" title={vision?.reason || "Adjuntar foto"}
               aria-describedby="chat-photo-reason" onClick={() => photoInput.current?.click()}>
-              Adjuntar foto
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
+                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 8h3l2-3h6l2 3h3v11H4Z" />
+                <circle cx="12" cy="13" r="3.6" />
+              </svg>
             </button>
             <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" hidden
               disabled={!selectedPlant || busy || !vision?.available} onChange={(event) => {
@@ -280,11 +353,16 @@ export default function Chat({ initialPlant = "" }) {
                 if (file && file.size > 8 * 1024 * 1024) setError("La foto supera 8 MB.");
                 event.target.value = "";
               }} />
-            <small id="chat-photo-reason">{vision?.reason || photo?.name || ""}</small>
+            <button className="chat-send" type="submit"
+              disabled={!selectedPlant || busy || loadingHistory || (!draft.trim() && !photo)}
+              aria-label="Enviar mensaje" title="Enviar mensaje">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"
+                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m4 12 16-8-5 16-3.5-6.5L4 12Z" />
+              </svg>
+            </button>
           </div>
-          <button className="btn" type="submit" disabled={!selectedPlant || busy || loadingHistory || (!draft.trim() && !photo)}>
-            Enviar
-          </button>
+          <small id="chat-photo-reason" className="chat-photo-note">{vision?.reason || ""}</small>
         </form>
       </div>
       {deleteTarget && <ConfirmDialog title="Eliminar conversación"

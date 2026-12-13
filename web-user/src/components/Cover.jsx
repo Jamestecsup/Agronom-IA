@@ -27,7 +27,7 @@ export default function Cover({ id, alt }) {
       if (local) URL.revokeObjectURL(local);
     };
   }, [id]);
-  return <div ref={holder} className="plant-cover">
+  return <span ref={holder} className="plant-cover">
     {url ? <img src={url} alt={alt} width="280" height="160" loading="lazy" /> : <span aria-hidden="true">✿</span>}
-  </div>;
+  </span>;
 }
