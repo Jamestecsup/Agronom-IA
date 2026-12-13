@@ -101,6 +101,27 @@ class ProviderContractsTest {
                 .path("results").path(0).path("score").asDouble()).isEqualTo(0.4);
     }
 
+    @Test
+    void plantNetPrefersTheUserKeyAndReportsMissingConfiguration() throws IOException {
+        var query = new java.util.concurrent.atomic.AtomicReference<String>();
+        server.createContext("/v2/identify/all", exchange -> {
+            query.set(exchange.getRequestURI().getQuery());
+            exchange.getRequestBody().readAllBytes();
+            send(exchange, 200, "{\"results\":[]}");
+        });
+        Path file = Files.write(temp.resolve("fixture.png"), new byte[]{1, 2, 3});
+        var photos = List.of(new PlantNetClient.Photo(file, "image/png"));
+        var plant = new PlantNetClient(base, "system-key", "all", "es");
+        assertThat(plant.configured()).isTrue();
+        plant.identify(photos, "auto", AiClient.Deadline.after(Duration.ofSeconds(30)), "user-key");
+        assertThat(query.get()).contains("api-key=user-key").doesNotContain("system-key");
+        var missing = new PlantNetClient(base, "", "all", "es");
+        assertThat(missing.configured()).isFalse();
+        assertThatThrownBy(() -> missing.identify(photos, "auto",
+                AiClient.Deadline.after(Duration.ofSeconds(30)), ""))
+                .isInstanceOf(com.agronomia.backend.images.ApiException.class);
+    }
+
     private void completion(HttpExchange exchange, String content) throws IOException {
         var response = Map.of("choices", List.of(Map.of("message", Map.of("content", content))));
         send(exchange, 200, json.writeValueAsString(response));

@@ -1,6 +1,7 @@
 package com.agronomia.backend.user;
 
 import com.agronomia.backend.ai.AiClient;
+import com.agronomia.backend.ai.PlantNetKeys;
 import com.agronomia.backend.images.ApiException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -28,15 +29,17 @@ public class UserPlants {
     private final ObjectMapper json;
     private final PlantCards cards;
     private final PlantNetClient plantNet;
+    private final PlantNetKeys plantNetKeys;
     private final UserFiles files;
     private final TransactionTemplate tx;
 
     public UserPlants(JdbcTemplate jdbc, ObjectMapper json, PlantCards cards, PlantNetClient plantNet,
-                      UserFiles files, PlatformTransactionManager txManager) {
+                      PlantNetKeys plantNetKeys, UserFiles files, PlatformTransactionManager txManager) {
         this.jdbc = jdbc;
         this.json = json;
         this.cards = cards;
         this.plantNet = plantNet;
+        this.plantNetKeys = plantNetKeys;
         this.files = files;
         this.tx = new TransactionTemplate(txManager);
     }
@@ -56,7 +59,8 @@ public class UserPlants {
         JsonNode raw = json.createObjectNode();
         ObjectNode result;
         try {
-            raw = plantNet.identify(photos, organ.isBlank() ? "auto" : organ.strip(), deadline);
+            raw = plantNet.identify(photos, organ.isBlank() ? "auto" : organ.strip(), deadline,
+                    plantNetKeys.key(user));
         } catch (ApiException error) {
             saveRun(user, batch, organ, "failed", raw);
             throw error;

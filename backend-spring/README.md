@@ -11,7 +11,7 @@ Copia `application-example.env` a `.env`, configura las variables y lanza ambos 
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | MySQL Server 8.4 y cuenta `agronomia_api`. |
 | `DB_MIGRATE_USER`, `DB_MIGRATE_PASSWORD` | Cuenta `agronomia_admin` para Flyway. |
 | `USER_TOKEN_SECRET` | Firma de la API de usuario. Usa un secreto aleatorio de 24 caracteres como mínimo. |
-| `PLANTNET_API_KEY` | Identificar especies. `PLANTNET_BASE_URL`, `PLANTNET_PROJECT` y `PLANTNET_LANG` son opcionales. |
+| `PLANTNET_API_KEY` | Clave del sistema para identificar especies. Cada usuario puede guardar la suya en Ajustes y se cifra con `AI_KEYS_MASTER_KEY`; si no tiene, se usa esta. `PLANTNET_BASE_URL`, `PLANTNET_PROJECT` y `PLANTNET_LANG` son opcionales. |
 | `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | Proveedor compatible con OpenAI. `AI_VISION_MODEL` usa el modelo de texto cuando se omite. |
 | `AI_KEYS_MASTER_KEY` | Clave maestra AES-256 en Base64 (32 bytes aleatorios) para guardar perfiles propios. Mantén una copia protegida. |
 | `AI_KEYS_KID`, `AI_KEYS_PREVIOUS` | Identificador activo (por defecto `v1`) y mapa JSON de claves históricas por identificador para rotación. Una alta o actualización de credencial cifra con el identificador activo. Conserva los identificadores históricos hasta reemplazar las credenciales. |

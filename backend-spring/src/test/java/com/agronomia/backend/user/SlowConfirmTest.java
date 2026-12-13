@@ -1,6 +1,7 @@
 package com.agronomia.backend.user;
 
 import com.agronomia.backend.ai.OpenAiClient;
+import com.agronomia.backend.ai.PlantNetKeys;
 import com.agronomia.backend.images.ApiExceptionHandler;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
@@ -70,7 +71,7 @@ class SlowConfirmTest {
                     .thenReturn(List.of(raw));
             var accounts = mock(UserAccounts.class);
             when(accounts.requireUser("Bearer fixture")).thenReturn(7L);
-            var plants = new UserPlants(jdbc, json, cards, mock(PlantNetClient.class),
+            var plants = new UserPlants(jdbc, json, cards, mock(PlantNetClient.class), mock(PlantNetKeys.class),
                     new UserFiles(storage.toString()), mock(PlatformTransactionManager.class));
             var mvc = standaloneSetup(new UserPlantsController(accounts, plants))
                     .setControllerAdvice(new ApiExceptionHandler()).build();

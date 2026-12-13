@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { OPTIONS, DEFAULT_APPEARANCE, saveAppearance } from "../appearance";
-import { deleteAllChats, deleteChat, listIdentifiedPlants, listPresets, listProviders,
-  probeProvider, removeProvider, savePreferences, saveProvider, selectProvider } from "../api";
+import { deleteAllChats, deleteChat, getPlantNetKey, listIdentifiedPlants, listPresets, listProviders,
+  probeProvider, removePlantNetKey, removeProvider, savePlantNetKey, savePreferences, saveProvider,
+  selectProvider } from "../api";
 import ConfirmDialog from "../components/ConfirmDialog";
 
 const labels = {
@@ -21,15 +22,18 @@ export default function Settings({ username, appearance, onAppearance }) {
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [plantNet, setPlantNet] = useState(null);
   useEffect(() => {
     let active = true;
-    Promise.all([listProviders(), listPresets(), listIdentifiedPlants()]).then(([profiles, choices, garden]) => {
-      if (!active) return;
-      setData(profiles);
-      setPresets(choices.presets);
-      setPlants(garden.plants);
-      setReady(true);
-    }).catch((reason) => { if (active) setError(reason.message); });
+    Promise.all([listProviders(), listPresets(), listIdentifiedPlants(), getPlantNetKey()])
+      .then(([profiles, choices, garden, credential]) => {
+        if (!active) return;
+        setData(profiles);
+        setPresets(choices.presets);
+        setPlants(garden.plants);
+        setPlantNet(credential);
+        setReady(true);
+      }).catch((reason) => { if (active) setError(reason.message); });
     return () => { active = false; };
   }, []);
 
@@ -76,6 +80,16 @@ export default function Settings({ username, appearance, onAppearance }) {
       setPreset("");
       form.reset();
     }, "Proveedor guardado. Prueba la conexión antes de activarlo.");
+  }
+
+  function submitPlantNet(event) {
+    event.preventDefault();
+    if (busy) return;
+    const form = event.currentTarget;
+    const value = String(new FormData(form).get("plantnet_key") || "").trim();
+    form.reset();
+    if (!value) return;
+    perform(async () => setPlantNet(await savePlantNetKey(value)), "Clave de Pl@ntNet guardada.");
   }
 
   const defaults = edit || presets[preset] || {};
@@ -143,6 +157,30 @@ export default function Settings({ username, appearance, onAppearance }) {
           <div className="actions">
             <button className="btn" disabled={busy}>{edit ? "Guardar cambios" : "Añadir proveedor"}</button>
             {edit && <button type="button" className="btn ghost" onClick={() => setEdit(null)}>Cancelar edición</button>}
+          </div>
+        </form>
+      </section>
+      <section className="card inset" aria-labelledby="plantnet-heading">
+        <h2 id="plantnet-heading">Pl@ntNet</h2>
+        <p>Puedes usar tu propia clave de Pl@ntNet. Si no configuras una, se usa la del sistema cuando esté disponible.</p>
+        {!plantNet && !error && <p role="status">Cargando credencial…</p>}
+        {plantNet && <p>
+          {plantNet.source === "user" ? `Usando tu clave terminada en ${plantNet.key_suffix}.`
+            : plantNet.source === "system" ? "Usando la clave del sistema."
+            : "No hay ninguna clave configurada; la identificación no estará disponible."}
+        </p>}
+        <form onSubmit={submitPlantNet}>
+          <label>{plantNet?.user_configured ? "Nueva clave (opcional)" : "Clave de Pl@ntNet"}
+            <input name="plantnet_key" type="password" required={!plantNet?.user_configured}
+              minLength={8} maxLength={1024} autoComplete="new-password" />
+          </label>
+          <div className="actions">
+            <button className="btn" disabled={busy}>Guardar clave</button>
+            {plantNet?.user_configured && <button type="button" className="btn ghost" disabled={busy}
+              onClick={() => perform(async () => setPlantNet(await removePlantNetKey()),
+                "Clave eliminada. Se usará la del sistema.")}>
+              Quitar mi clave
+            </button>}
           </div>
         </form>
       </section>

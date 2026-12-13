@@ -1,6 +1,7 @@
 package com.agronomia.backend.user;
 
 import com.agronomia.backend.ai.AiClient;
+import com.agronomia.backend.ai.PlantNetKeys;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -43,7 +44,9 @@ class AmbiguousIdentifyTest {
             when(jdbc.query(contains("SELECT relative_path"), any(RowMapper.class), eq("lote"), eq(7L)))
                     .thenReturn(photos);
             var plantNet = mock(PlantNetClient.class);
-            when(plantNet.identify(eq(photos), eq("auto"), any(AiClient.Deadline.class))).thenReturn(json.readTree("""
+            var plantNetKeys = mock(PlantNetKeys.class);
+            when(plantNetKeys.key(7L)).thenReturn("");
+            when(plantNet.identify(eq(photos), eq("auto"), any(AiClient.Deadline.class), eq(""))).thenReturn(json.readTree("""
                     {"results":[
                       {"score":0.32,"species":{"scientificNameWithoutAuthor":"Helianthus annuus"}},
                       {"score":0.44,"species":{"scientificNameWithoutAuthor":"Helianthus giganteus"}}
@@ -53,7 +56,8 @@ class AmbiguousIdentifyTest {
             when(tx.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
             var accounts = mock(UserAccounts.class);
             when(accounts.requireUser("Bearer fixture")).thenReturn(7L);
-            var plants = new UserPlants(jdbc, json, cards, plantNet, new UserFiles(storage.toString()), tx);
+            var plants = new UserPlants(jdbc, json, cards, plantNet, plantNetKeys,
+                    new UserFiles(storage.toString()), tx);
             var mvc = standaloneSetup(new UserPlantsController(accounts, plants)).build();
 
             assertTimeout(Duration.ofSeconds(3), () -> mvc.perform(post("/agronomia-api/api/identify")

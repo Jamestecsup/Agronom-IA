@@ -26,6 +26,9 @@ function scopedChange(path, method, data) {
 export const getPreferences = () => cached("/preferences");
 export const savePreferences = (preferences) => scopedChange("/preferences", "PUT", { version: 1, preferences });
 export const listProviders = () => cached("/ai/providers");
+export const getPlantNetKey = () => cached("/plantnet/key");
+export const savePlantNetKey = (apiKey) => scopedChange("/plantnet/key", "PUT", { api_key: apiKey });
+export const removePlantNetKey = () => scopedChange("/plantnet/key", "DELETE");
 export const listPresets = () => cached("/ai/presets");
 export const getCapabilities = () => cached("/ai/capabilities");
 export const saveProvider = (data, id) => scopedChange(id ? "/ai/providers/" + encodeURIComponent(id) : "/ai/providers", id ? "PATCH" : "POST", data);

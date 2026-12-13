@@ -46,8 +46,18 @@ public class PlantNetClient {
         return identify(photos, organ, AiClient.Deadline.after(Duration.ofSeconds(90)));
     }
 
+    /** Indica si hay una clave del sistema configurada para Pl@ntNet. */
+    public boolean configured() {
+        return !key.isBlank();
+    }
+
     public JsonNode identify(List<Photo> photos, String organ, AiClient.Deadline deadline) {
-        if (key.isBlank()) throw unavailable();
+        return identify(photos, organ, deadline, key);
+    }
+
+    public JsonNode identify(List<Photo> photos, String organ, AiClient.Deadline deadline, String apiKey) {
+        String credential = apiKey == null || apiKey.isBlank() ? key : apiKey;
+        if (credential.isBlank()) throw unavailable();
         var parts = new LinkedMultiValueMap<String, Object>();
         for (Photo photo : photos) {
             HttpHeaders headers = new HttpHeaders();
@@ -56,7 +66,7 @@ public class PlantNetClient {
         }
         for (Photo ignored : photos) parts.add("organs", organ);
         var uri = UriComponentsBuilder.fromUriString(base).pathSegment("v2", "identify", project)
-                .queryParam("api-key", key).queryParam("lang", language).queryParam("nb-results", 10)
+                .queryParam("api-key", credential).queryParam("lang", language).queryParam("nb-results", 10)
                 .build().encode().toUri();
         long remaining = deadline.cap(Duration.ofSeconds(90)).remainingNanos();
         if (remaining == 0) throw unavailable();

@@ -18,7 +18,8 @@ public class SchemaBootstrapConfig {
             "imagenes_progreso_chat", "importaciones_horario_pendientes",
             "horarios_semanales", "tareas_cuidado"
     );
-    private static final List<String> IA_TABLES = List.of("proveedores_ia", "preferencias_usuario", "uso_ia_diario");
+    private static final List<String> IA_TABLES = List.of(
+            "proveedores_ia", "preferencias_usuario", "uso_ia_diario", "credenciales_plantnet");
 
     @Bean
     FlywayMigrationStrategy migrateExistingDjangoSchema() {
@@ -26,7 +27,7 @@ public class SchemaBootstrapConfig {
             var source = flyway.getConfiguration().getDataSource();
             requireTables(source, REQUIRED_TABLES, "Ejecuta primero scripts\\migrar-db.ps1.");
             flyway.migrate();
-            requireTables(source, IA_TABLES, "Comprueba que Flyway haya aplicado V2 y V3.");
+            requireTables(source, IA_TABLES, "Comprueba que Flyway haya aplicado V2, V3 y V4.");
         };
     }
 
