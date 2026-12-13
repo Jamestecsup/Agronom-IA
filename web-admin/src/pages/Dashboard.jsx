@@ -23,7 +23,8 @@ export default function Dashboard() {
       ...stats.topSpecies.map((species) => ["Especie", species.scientificName, "", species.count]),
     ];
     const escapeCell = (value) => {
-      const safe = String(value ?? "").replace(/^[=+@-]/, "'$&");
+      const text = String(value ?? "");
+      const safe = /^(?:\s*[=+\-@]|[\t\r])/.test(text) ? `'${text}` : text;
       return `"${safe.replaceAll('"', '""')}"`;
     };
     const blob = new Blob(["\ufeff", rows.map((row) => row.map(escapeCell).join(",")).join("\r\n")], {
@@ -33,7 +34,9 @@ export default function Dashboard() {
     const link = document.createElement("a");
     link.href = url;
     link.download = "estadisticas-agronom-ia.csv";
+    document.body.appendChild(link);
     link.click();
+    link.remove();
     URL.revokeObjectURL(url);
   }
   const [error, setError] = useState("");

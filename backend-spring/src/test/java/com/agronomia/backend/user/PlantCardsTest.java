@@ -187,6 +187,84 @@ class PlantCardsTest {
     }
 
     @Test
+    void candidateHintsSplitIntoBatchesWithinOutputBudget() {
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        var sizes = java.util.Collections.synchronizedList(new ArrayList<Integer>());
+        AiClient compact = new AiClient() {
+            @Override public int outputBudget() { return 800; }
+            @Override public int concurrency() { return 2; }
+
+            @Override public String reply(String step, List<Map<String, Object>> messages, boolean vision) {
+                throw new AssertionError("Solo se esperaba JSON");
+            }
+
+            @Override public JsonNode json(String step, List<Map<String, Object>> messages, boolean vision) {
+                assertThat(step).isEqualTo("candidate-hints");
+                @SuppressWarnings("unchecked")
+                var parts = (List<Map<String, Object>>) messages.get(1).get("content");
+                JsonNode batch;
+                try {
+                    batch = json.readTree(String.valueOf(parts.get(0).get("text")));
+                } catch (com.fasterxml.jackson.core.JsonProcessingException error) {
+                    throw new AssertionError(error);
+                }
+                sizes.add(batch.size());
+                calls.incrementAndGet();
+                var hints = json.createObjectNode();
+                batch.forEach(candidate -> hints.putObject(candidate.path("scientific_name").asText())
+                        .put("hint", "Pista de " + candidate.path("scientific_name").asText()));
+                return hints;
+            }
+        };
+        var candidates = new ArrayList<JsonNode>();
+        for (int index = 0; index < 6; index++) candidates.add(candidate("Especie " + index));
+        var enabled = new PlantCards(json, ai, true, "");
+        try {
+            var result = enabled.candidates(candidates, true, AiClient.Deadline.after(Duration.ofSeconds(60)), compact);
+            assertThat(result).hasSize(6);
+            assertThat(calls).hasValue(2);
+            assertThat(sizes).containsExactlyInAnyOrder(4, 2);
+            result.forEach(item -> assertThat(item.path("hint").asText()).startsWith("Pista de "));
+        } finally {
+            enabled.stop();
+        }
+    }
+
+    @Test
+    void candidateHintFailureKeepsCandidatesWithoutHints() {
+        AiClient broken = new AiClient() {
+            @Override public int outputBudget() { return 800; }
+            @Override public int concurrency() { return 2; }
+
+            @Override public String reply(String step, List<Map<String, Object>> messages, boolean vision) {
+                throw new AssertionError("Solo se esperaba JSON");
+            }
+
+            @Override public JsonNode json(String step, List<Map<String, Object>> messages, boolean vision) {
+                throw new IllegalStateException("proveedor roto");
+            }
+        };
+        var enabled = new PlantCards(json, ai, true, "");
+        try {
+            var result = enabled.candidates(List.of(candidate("A"), candidate("B")), true,
+                    AiClient.Deadline.after(Duration.ofSeconds(60)), broken);
+            assertThat(result).hasSize(2);
+            result.forEach(item -> assertThat(item.path("hint").asText()).isEmpty());
+        } finally {
+            enabled.stop();
+        }
+    }
+
+    private ObjectNode candidate(String name) {
+        var speciesNode = json.createObjectNode();
+        speciesNode.put("scientificNameWithoutAuthor", name);
+        speciesNode.set("commonNames", json.createArrayNode().add(name));
+        var row = json.createObjectNode().put("score", 0.3);
+        row.set("species", speciesNode);
+        return row;
+    }
+
+    @Test
     void enrichmentsUseAuxiliaryRouteInParallelWithSeventyFiveSecondCap() {
         ai.parallel = new CountDownLatch(2);
         cards.enrichments("Helianthus annuus", full(), AiClient.Deadline.after(Duration.ofSeconds(150)), false);

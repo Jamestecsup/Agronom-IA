@@ -1,6 +1,7 @@
 """API del panel React. La identidad se obtiene solo de la cabecera Bearer."""
 
 import csv
+import io
 import json
 import time
 from datetime import timedelta, timezone as datetime_timezone
@@ -14,7 +15,7 @@ from django.core.cache import cache
 from django.db import DatabaseError, connection, transaction
 from django.db.models import Count, Max, Q
 from django.db.models.functions import TruncDate
-from django.http import HttpResponse, JsonResponse
+from django.http import JsonResponse, StreamingHttpResponse
 from django.utils import timezone
 
 from core.models import ChatMessage, PlantIdentification, PlantImage, Profile
@@ -290,22 +291,41 @@ def _filtered_plants(request):
     return rows
 
 
-@endpoint("GET")
-def export_plants(_request, _actor_unused):
-    rows = _filtered_plants(_request).select_related("user").order_by("-created_at")
-    response = HttpResponse(content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = 'attachment; filename="identificaciones.csv"'
-    response.write("\ufeff")
-    writer = csv.writer(response)
+def _csv_safe(value):
+    # Excel interpreta como fórmula cualquier texto que empiece por = + - @ tab o CR.
+    if isinstance(value, str) and (value[:1] in ("=", "+", "-", "@", "\t", "\r")
+                                   or value.lstrip()[:1] in ("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
+def _csv_rows(rows):
+    """Genera el CSV fila a fila para no acumular toda la tabla en memoria."""
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+
+    def flush():
+        chunk = buffer.getvalue()
+        buffer.seek(0)
+        buffer.truncate(0)
+        return chunk
+
     writer.writerow(["Usuario", "Nombre común", "Nombre científico", "Familia", "Confianza", "Fecha"])
+    yield "\ufeff" + flush()
     for plant in rows.iterator(chunk_size=500):
-        values = [
+        writer.writerow([_csv_safe(value) for value in (
             plant.user.username if plant.user_id else "Sin usuario",
             plant.common_name, plant.scientific_name, plant.family,
             plant.confidence, _date(plant.created_at),
-        ]
-        # Evita que Excel interprete datos de texto como fórmulas.
-        writer.writerow([("'" + value if isinstance(value, str) and value.startswith(("=", "+", "-", "@")) else value) for value in values])
+        )])
+        yield flush()
+
+
+@endpoint("GET")
+def export_plants(_request, _actor_unused):
+    rows = _filtered_plants(_request).select_related("user").order_by("-created_at")
+    response = StreamingHttpResponse(_csv_rows(rows), content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="identificaciones.csv"'
     return response
 
 

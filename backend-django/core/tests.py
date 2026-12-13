@@ -7,7 +7,7 @@ from django.core import signing
 from django.core.cache import cache
 from django.test import Client, TestCase
 
-from core.models import Profile
+from core.models import PlantIdentification, Profile
 from core.panel_api import TOKEN_SALT
 
 
@@ -46,6 +46,36 @@ class PanelContractTests(TestCase):
                                     content_type="application/json", **bearer)
         self.assertEqual(updated.status_code, 200)
         self.assertFalse(updated.json()["active"])
+
+    def test_plants_export_streams_filtered_csv(self):
+        PlantIdentification.objects.create(
+            user=self.user, batch_id="lote-export", scientific_name="=2+2",
+            common_name="Rosa", family="Rosaceae", confidence=0.91, result_json={})
+        PlantIdentification.objects.create(
+            user=self.user, batch_id="lote-export", scientific_name="Zea mays",
+            common_name="Maíz", family="Poaceae", confidence=0.8, result_json={})
+        bearer = self.authorization()
+        response = self.client.get("/api/admin/plants/export", {"q": "Rosa"}, **bearer)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
+        self.assertIn("identificaciones.csv", response["Content-Disposition"])
+        body = b"".join(response.streaming_content).decode("utf-8")
+        self.assertTrue(body.startswith("\ufeffUsuario,"))
+        self.assertIn("Rosa", body)
+        self.assertIn("'=2+2", body)
+        self.assertNotIn("Zea mays", body)
+
+    def test_user_history_records_role_changes(self):
+        bearer = self.authorization()
+        self.assertEqual(self.client.get(f"/api/admin/users/{self.user.pk}/history", **bearer).json(), [])
+        updated = self.client.patch(f"/api/admin/users/{self.user.pk}", {"role": "admin"},
+                                    content_type="application/json", **bearer)
+        self.assertEqual(updated.status_code, 200)
+        entries = self.client.get(f"/api/admin/users/{self.user.pk}/history", **bearer).json()
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["admin"], self.admin.username)
+        self.assertIn("rol: user", entries[0]["change"])
+        self.assertIn("admin", entries[0]["change"])
 
     def test_panel_rejects_non_admin_and_revokes_disabled_admin(self):
         self.assertEqual(self.login(self.user.username).status_code, 403)

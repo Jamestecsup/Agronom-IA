@@ -124,8 +124,13 @@ public class PlantCards {
             jobs.add(() -> optional(client, "candidate-hints", system, input, deadline, CANDIDATE_SECONDS, false));
         }
         Map<String, JsonNode> details = new LinkedHashMap<>();
-        batches(jobs, client.concurrency(), result -> result.fields().forEachRemaining(
-                entry -> details.put(entry.getKey(), entry.getValue())));
+        try {
+            batches(jobs, client.concurrency(), result -> result.fields().forEachRemaining(
+                    entry -> details.put(entry.getKey(), entry.getValue())));
+        } catch (RuntimeException error) {
+            // Las pistas son opcionales: un lote caído no debe tumbar las candidatas.
+            LOG.info("IA paso=candidate-hints omitido motivo={}", error.getClass().getSimpleName());
+        }
         for (JsonNode candidate : output) {
             ObjectNode item = (ObjectNode) candidate;
             JsonNode found = details.getOrDefault(item.path("scientific_name").asText(), mapper.missingNode());
