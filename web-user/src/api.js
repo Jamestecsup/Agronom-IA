@@ -39,6 +39,8 @@ export const removeProvider = (id) => scopedChange("/ai/providers/" + encodeURIC
 export const deleteChat = (id) => scopedChange("/chat?plant_id=" + encodeURIComponent(id), "DELETE");
 export const listChatPlants = () => request(API + "/chats");
 export const deleteAllChats = () => scopedChange("/chats?confirm=true", "DELETE");
+export const deletePlant = (id) => scopedChange("/plants/" + encodeURIComponent(id), "DELETE");
+export const deleteAllPlants = () => scopedChange("/plants?confirm=true", "DELETE");
 export const getPlant = (id) => cached("/plants/" + encodeURIComponent(id));
 
 function authenticatedHeaders(headers = {}) {

@@ -15,10 +15,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -159,6 +163,94 @@ public class UserPlants {
                 """, (rs, i) -> files.response(rs.getString(1), rs.getString(2)), plant.batchId, user)
                 .stream().findFirst().orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,
                         "Esta planta no tiene foto de identificación."));
+    }
+
+    public void deletePlant(long user, String plantId) {
+        deletePlants(user, requirePlant(user, plantId));
+    }
+
+    public void deleteAllPlants(long user, boolean confirm) {
+        if (!confirm) throw new ApiException(HttpStatus.BAD_REQUEST, "Confirma la eliminación de todas las plantas.");
+        deletePlants(user, null);
+    }
+
+    private void deletePlants(long user, StoredPlant single) {
+        var staged = new LinkedHashMap<Path, Path>();
+        try {
+            tx.executeWithoutResult(status -> {
+                jdbc.queryForObject("SELECT id FROM auth_user WHERE id=? FOR UPDATE", Long.class, user);
+                List<StoredPlant> targets = single != null ? List.of(single) : plants(user);
+                var paths = new LinkedHashSet<String>();
+                if (single == null) {
+                    paths.addAll(jdbc.queryForList("SELECT relative_path FROM imagenes_progreso_chat WHERE user_id=?", String.class, user));
+                    paths.addAll(jdbc.queryForList("SELECT relative_path FROM imagenes_planta WHERE user_id=?", String.class, user));
+                    for (String path : paths) stage(path, staged);
+                    jdbc.update("DELETE FROM imagenes_progreso_chat WHERE user_id=?", user);
+                    for (StoredPlant plant : targets) {
+                        jdbc.update("DELETE FROM mensajes_chat WHERE user_id=? AND session_id=?", user, plant.sessionId());
+                    }
+                    jdbc.update("DELETE FROM tareas_cuidado WHERE user_id=?", user);
+                    jdbc.update("DELETE FROM identificaciones_planta WHERE user_id=?", user);
+                    jdbc.update("DELETE FROM imagenes_planta WHERE user_id=?", user);
+                    jdbc.update("DELETE FROM procesos_identificacion WHERE user_id=?", user);
+                    return;
+                }
+                if (targets.isEmpty()) return;
+                for (StoredPlant plant : targets) {
+                    paths.addAll(jdbc.queryForList(
+                            "SELECT relative_path FROM imagenes_progreso_chat WHERE user_id=? AND plant_id=?",
+                            String.class, user, plant.id()));
+                    Long shared = jdbc.queryForObject(
+                            "SELECT COUNT(*) FROM identificaciones_planta WHERE user_id=? AND batch_id=? AND id<>?",
+                            Long.class, user, plant.batchId(), plant.id());
+                    if (shared == null || shared == 0) {
+                        paths.addAll(jdbc.queryForList(
+                                "SELECT relative_path FROM imagenes_planta WHERE user_id=? AND batch_id=?",
+                                String.class, user, plant.batchId()));
+                    }
+                }
+                for (String path : paths) stage(path, staged);
+                for (StoredPlant plant : targets) {
+                    jdbc.update("DELETE FROM imagenes_progreso_chat WHERE user_id=? AND plant_id=?", user, plant.id());
+                    jdbc.update("DELETE FROM mensajes_chat WHERE user_id=? AND session_id=?", user, plant.sessionId());
+                    jdbc.update("DELETE FROM tareas_cuidado WHERE user_id=? AND plant_id=?", user, plant.id());
+                    jdbc.update("DELETE FROM identificaciones_planta WHERE user_id=? AND id=?", user, plant.id());
+                    Long shared = jdbc.queryForObject(
+                            "SELECT COUNT(*) FROM identificaciones_planta WHERE user_id=? AND batch_id=?",
+                            Long.class, user, plant.batchId());
+                    if (shared == null || shared == 0) {
+                        jdbc.update("DELETE FROM imagenes_planta WHERE user_id=? AND batch_id=?", user, plant.batchId());
+                        jdbc.update("DELETE FROM procesos_identificacion WHERE user_id=? AND batch_id=?", user, plant.batchId());
+                    }
+                }
+            });
+        } catch (RuntimeException failure) {
+            staged.forEach((source, hidden) -> {
+                try { Files.move(hidden, source, java.nio.file.StandardCopyOption.ATOMIC_MOVE); }
+                catch (IOException e) { failure.addSuppressed(e); }
+            });
+            throw failure;
+        }
+        for (Path hidden : staged.values()) {
+            try { Files.deleteIfExists(hidden); }
+            catch (IOException e) { org.slf4j.LoggerFactory.getLogger(getClass()).warn("No se pudo purgar una foto aislada."); }
+        }
+    }
+
+    private void stage(String path, Map<Path, Path> staged) {
+        if (path == null) return;
+        boolean allowed = path.matches("progress/[a-fA-F0-9-]{36}/[a-fA-F0-9-]{36}\\.(?:jpeg|jpg|png)")
+                || path.matches("[0-9a-fA-F-]{36}/[0-9a-fA-F-]{36}\\.(?:jpe?g|png|webp)");
+        if (!allowed) throw new ApiException(HttpStatus.CONFLICT, "La ruta de una imagen no es válida.");
+        if (!Files.exists(files.resolve(path), java.nio.file.LinkOption.NOFOLLOW_LINKS)) return;
+        Path source = files.existing(path);
+        Path hidden = source.resolveSibling(".deleted-" + UUID.randomUUID());
+        try {
+            Files.move(source, hidden, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            staged.put(source, hidden);
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo preparar la eliminación de las fotos.");
+        }
     }
 
     JsonNode decode(String value) {

@@ -49,4 +49,18 @@ public class UserPlantsController {
         return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
                 .body(plants.detail(accounts.requireUser(bearer), plantId));
     }
+
+    @DeleteMapping("/plants/{plantId}")
+    public ResponseEntity<Void> deletePlant(@RequestHeader(name = "Authorization", required = false) String bearer,
+                                            @PathVariable String plantId) {
+        plants.deletePlant(accounts.requireUser(bearer), plantId);
+        return ResponseEntity.noContent().cacheControl(org.springframework.http.CacheControl.noStore()).build();
+    }
+
+    @DeleteMapping("/plants")
+    public ResponseEntity<Void> deleteAllPlants(@RequestHeader(name = "Authorization", required = false) String bearer,
+                                                @RequestParam(defaultValue = "false") boolean confirm) {
+        plants.deleteAllPlants(accounts.requireUser(bearer), confirm);
+        return ResponseEntity.noContent().cacheControl(org.springframework.http.CacheControl.noStore()).build();
+    }
 }

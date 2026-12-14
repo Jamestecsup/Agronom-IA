@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { OPTIONS, DEFAULT_APPEARANCE, saveAppearance } from "../appearance";
-import { deleteAllChats, deleteChat, getPlantNetKey, listIdentifiedPlants, listPresets, listProviders,
-  probePlantNetKey, probeProvider, removePlantNetKey, removeProvider, savePlantNetKey, savePreferences, saveProvider,
-  selectProvider } from "../api";
+import { deleteAllChats, deleteAllPlants, deleteChat, deletePlant, getPlantNetKey, listIdentifiedPlants, listPresets,
+  listProviders, probePlantNetKey, probeProvider, removePlantNetKey, removeProvider, savePlantNetKey, savePreferences,
+  saveProvider, selectProvider } from "../api";
 import ConfirmDialog from "../components/ConfirmDialog";
 
 const labels = {
@@ -103,6 +103,7 @@ export default function Settings({ username, appearance, onAppearance }) {
     }, "La clave de Pl@ntNet funciona.");
   }
 
+  const selectedPlant = plants.find((item) => item.id === plant);
   const defaults = edit || presets[preset] || {};
   return <section aria-labelledby="settings-heading">
     <div className="section-heading"><div><h1 id="settings-heading">Ajustes</h1><p>Personaliza tu espacio y controla tus datos.</p></div></div>
@@ -203,13 +204,15 @@ export default function Settings({ username, appearance, onAppearance }) {
       </section>
       <section className="card inset" aria-labelledby="privacy-heading">
         <h2 id="privacy-heading">Datos y privacidad</h2>
-        <p>Elimina mensajes y fotos de progreso de tus conversaciones.</p>
+        <p>Elimina conversaciones o identificaciones de tu cuenta. Estas acciones no se pueden deshacer.</p>
         <label>Planta<select value={plant} onChange={(event) => setPlant(event.target.value)}><option value="">Elige una planta</option>
           {plants.map((item) => <option key={item.id} value={item.id}>{item.common_name || item.scientific_name}</option>)}
         </select></label>
         <div className="actions">
-          <button className="btn ghost" disabled={!plant || busy} onClick={() => setConfirm({ kind: "plant" })}>Eliminar chat de la planta</button>
-          <button className="btn ghost" disabled={busy} onClick={() => setConfirm({ kind: "all" })}>Eliminar todos los chats</button>
+          <button className="btn ghost" disabled={!plant || busy} onClick={() => setConfirm({ kind: "plantChat" })}>Eliminar chat de la planta</button>
+          <button className="btn ghost" disabled={!plant || busy} onClick={() => setConfirm({ kind: "plant" })}>Eliminar planta seleccionada</button>
+          <button className="btn ghost" disabled={busy} onClick={() => setConfirm({ kind: "allChats" })}>Eliminar todos los chats</button>
+          <button className="btn ghost" disabled={plants.length === 0 || busy} onClick={() => setConfirm({ kind: "allPlants" })}>Eliminar todas las plantas</button>
         </div>
       </section>
       <section className="card inset" aria-labelledby="account-heading">
@@ -220,13 +223,24 @@ export default function Settings({ username, appearance, onAppearance }) {
       title={confirm.kind === "activate" ? "Activar proveedor" : "Confirmar eliminación"}
       text={confirm.kind === "activate"
         ? `Aceptas que ${confirm.provider.name} (${confirm.provider.base_url}) reciba los datos necesarios para procesar fichas, conversaciones, fotos y horarios según el uso.`
-        : confirm.kind === "remove" ? "Se eliminarán el perfil y su credencial." : "Se eliminarán los mensajes y las fotos de progreso de forma permanente."}
+        : confirm.kind === "remove" ? "Se eliminarán el perfil y su credencial."
+          : confirm.kind === "plantChat" ? `Se eliminarán los mensajes y fotos de progreso del chat de ${selectedPlant?.common_name || selectedPlant?.scientific_name || "la planta"}. La ficha seguirá en tu jardín.`
+            : confirm.kind === "allChats" ? "Se eliminarán los mensajes y las fotos de progreso de todas las conversaciones. Las plantas seguirán en tu jardín."
+              : confirm.kind === "plant" ? `Se eliminará ${selectedPlant?.common_name || selectedPlant?.scientific_name || "la planta"} por completo: ficha, fotos, chat, tareas de cuidado e historial de identificación.`
+                : "Se eliminarán todas las plantas con sus fichas, fotos, chats y tareas de cuidado."}
       confirmLabel={confirm.kind === "activate" ? "Acepto y activo" : "Eliminar"}
       onClose={() => setConfirm(null)} onConfirm={() => perform(async () => {
         if (confirm.kind === "activate") await providerAction(() => selectProvider(confirm.provider.id, true));
         else if (confirm.kind === "remove") await providerAction(() => removeProvider(confirm.provider.id));
-        else if (confirm.kind === "plant") await deleteChat(plant);
-        else await deleteAllChats();
+        else if (confirm.kind === "plantChat") await deleteChat(plant);
+        else if (confirm.kind === "allChats") await deleteAllChats();
+        else if (confirm.kind === "plant") await deletePlant(plant);
+        else await deleteAllPlants();
+        if (confirm.kind !== "activate" && confirm.kind !== "remove") {
+          const remaining = (await listIdentifiedPlants()).plants;
+          setPlants(remaining);
+          if (!remaining.some((item) => item.id === plant)) setPlant("");
+        }
       }, confirm.kind === "activate" ? "Proveedor activo." : "Eliminación completada.")} />}
   </section>;
 }
