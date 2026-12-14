@@ -1,7 +1,7 @@
 # Progreso
 ## Estado actual
 - Rama de trabajo: `main`; el panel de administración ya incorpora dashboard, auditoría de cuentas y exportación CSV.
-- App movil (Android): Ajustes incluye Modelos de IA, Pl@ntNet, cuatro borrados de privacidad y estado de sesión; consume los endpoints Spring existentes.
+- App movil (Android): Ajustes incluye Modelos de IA, Pl@ntNet, cuatro borrados de privacidad y estado de sesión; Jardín y Calendario usan cabeceras hero y tarjetas jerárquicas.
 - Android usa `10.0.2.2:8081` en emulador; para teléfono físico requiere IP LAN del equipo, y Spring dev escucha en `0.0.0.0`.
 - Backend Spring: web y móvil resuelven igual: proveedor propio seleccionado o proveedor del sistema; `X-Client: mobile` solo identifica el origen y no fuerza proveedor ni fallback.
 - Si no hay proveedor IA seleccionable ni proveedor del sistema configurado, Spring responde 503 con `Falta configurar un proveedor de IA en Ajustes.`
@@ -16,7 +16,7 @@
 - Web-user: categorías de la ficha usan iconos SVG y términos del glosario con fondo/contraste visibles también en modo oscuro.
 - Web-user: sección de chat rediseñada (lista lateral de conversaciones, cabecera con avatar, burbujas con avatar, composer compacto y estado vacío con sugerencias).
 - Web-user: escáner rediseñado (hero/guía, pasos, dropzone, chips de órgano con icono, acciones y progreso); header con logo SVG y perfil de usuario (avatar, rol, salir).
-- Logo SVG aplicado en web-user, web-admin y launcher Android (adaptativo + PNG legacy).
+- Logo SVG aplicado en web-user/web-admin; su marca se refleja en cabecera, pantalla inicial y launcher Android adaptable.
 - Web-user/Ajustes: cuatro borrados confirmados (chat o planta seleccionada, todos los chats o todas las plantas); borrar plantas incluye ficha, fotos, chat y tareas.
 - Web-user/Ajustes rediseñados: hero con navegación de secciones, tarjetas jerárquicas, iconos SVG, estados de credencial/proveedor y zona de privacidad agrupada; responsivo y sin pérdida de funciones.
 - Spring: pistas de candidatas activadas por defecto y agrupadas según el límite de salida del proveedor; un lote fallido deja las candidatas sin pista y solo registra el tipo de error.

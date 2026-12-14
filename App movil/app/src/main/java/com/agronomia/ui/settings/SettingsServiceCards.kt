@@ -1,18 +1,25 @@
 package com.agronomia.ui.settings
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
 import com.agronomia.data.remote.*
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import com.agronomia.ui.theme.ExpressiveCorners
+import com.agronomia.ui.theme.LocalAccessibilityState
 
 @Composable
 internal fun SettingsServiceCards() {
@@ -143,10 +150,38 @@ private fun readableError(error: Exception, fallback: String): String {
 
 @Composable
 private fun SettingsCard(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall)
+    val highContrast = LocalAccessibilityState.current.highContrast
+    val privacy = title == "Datos y privacidad"
+    val icon = when (title) {
+        "Modelos de IA" -> Icons.Filled.Settings
+        "Pl@ntNet" -> Icons.Filled.Lock
+        else -> Icons.Filled.Delete
+    }
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth().border(
+            width = if (highContrast) 2.dp else 1.dp,
+            color = if (highContrast) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f),
+            shape = RoundedCornerShape(ExpressiveCorners.ExtraLarge)
+        ),
+        shape = RoundedCornerShape(ExpressiveCorners.ExtraLarge),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(
+                    modifier = Modifier.size(44.dp),
+                    shape = RoundedCornerShape(ExpressiveCorners.Large),
+                    color = if (privacy) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(icon, contentDescription = null, tint = if (privacy) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleLarge)
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             content()
         }
     }

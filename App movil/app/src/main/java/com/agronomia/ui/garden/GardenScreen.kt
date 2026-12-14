@@ -188,79 +188,49 @@ private fun GardenHeader(
     highContrast: Boolean,
     onRefresh: () -> Unit
 ) {
-    Row(
+    Card(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        shape = RoundedCornerShape(ExpressiveCorners.ExtraLarge),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        border = if (highContrast) BorderStroke(2.dp, MaterialTheme.colorScheme.outline) else null
     ) {
         Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.weight(1f)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(ExpressiveCorners.Medium))
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .then(
-                        if (highContrast) {
-                            Modifier.border(
-                                2.dp,
-                                MaterialTheme.colorScheme.outline,
-                                RoundedCornerShape(ExpressiveCorners.Medium)
-                            )
-                        } else {
-                            Modifier
-                        }
-                    ),
+                modifier = Modifier.size(48.dp).clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = SproutIcon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(24.dp)
-                )
+                Icon(SproutIcon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
             }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Mi jardín",
-                    style = AgronomIaTheme.emphasizedTypography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("TU COLECCIÓN", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                Text("Mi jardín", style = AgronomIaTheme.emphasizedTypography.headlineSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 Text(
                     text = when {
-                        plantCount == 1 -> "1 planta en seguimiento fotográfico"
-                        plantCount > 1 -> "$plantCount plantas en seguimiento fotográfico"
-                        else -> "Progreso y cuidados de tu colección botánica"
+                        plantCount == 1 -> "1 planta en seguimiento"
+                        plantCount > 1 -> "$plantCount plantas en seguimiento"
+                        else -> "Progreso y cuidados de tus plantas"
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-        }
-
-        FilledTonalIconButton(
-            onClick = onRefresh,
-            enabled = !isLoading,
-            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-            )
-        ) {
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
+            FilledTonalIconButton(
+                onClick = onRefresh,
+                enabled = !isLoading,
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                    contentColor = MaterialTheme.colorScheme.primary
                 )
-            } else {
-                Icon(
-                    imageVector = Icons.Filled.Refresh,
-                    contentDescription = "Actualizar jardín"
-                )
+            ) {
+                if (isLoading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Filled.Refresh, contentDescription = "Actualizar jardín")
             }
         }
     }

@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,9 +28,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.agronomia.data.remote.NetworkModule
-import com.agronomia.ui.components.EcoLeafIcon
 import com.agronomia.ui.navigation.AppNavigation
 import com.agronomia.ui.theme.AgronomIaTheme
 import com.agronomia.ui.theme.ExpressiveCorners
@@ -86,27 +85,13 @@ private fun StartupScreen() {
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.padding(horizontal = 32.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(88.dp)
-                    .clip(heroShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .then(
-                        if (highContrast) {
-                            Modifier.border(2.dp, MaterialTheme.colorScheme.outline, heroShape)
-                        } else {
-                            Modifier
-                        }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = EcoLeafIcon,
-                    contentDescription = "Agronom-IA",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(44.dp)
+            Image(
+                painter = painterResource(R.drawable.agronom_ia_logo),
+                contentDescription = "Agronom-IA",
+                modifier = Modifier.size(88.dp).clip(heroShape).then(
+                    if (highContrast) Modifier.border(2.dp, MaterialTheme.colorScheme.outline, heroShape) else Modifier
                 )
-            }
+            )
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

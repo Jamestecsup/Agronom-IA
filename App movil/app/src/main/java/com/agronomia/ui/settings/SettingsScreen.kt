@@ -80,44 +80,31 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Cabecera de accesibilidad
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Surface(
+                shape = RoundedCornerShape(ExpressiveCorners.ExtraLarge),
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                border = if (highContrast) BorderStroke(2.dp, MaterialTheme.colorScheme.outline) else null,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Surface(
-                    modifier = Modifier.size(48.dp),
-                    shape = RoundedCornerShape(
-                        topStart = ExpressiveCorners.Large,
-                        topEnd = ExpressiveCorners.ExtraSmall,
-                        bottomEnd = ExpressiveCorners.Large,
-                        bottomStart = ExpressiveCorners.Large
-                    ),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    border = if (highContrast) BorderStroke(2.dp, MaterialTheme.colorScheme.outline) else null
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(18.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Filled.Settings,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(24.dp)
-                        )
+                    Surface(
+                        modifier = Modifier.size(48.dp),
+                        shape = RoundedCornerShape(ExpressiveCorners.Large),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                        }
                     }
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Accesibilidad y Visualización",
-                        style = AgronomIaTheme.emphasizedTypography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "Configura el tamaño de texto y el contraste visual de la interfaz.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("PREFERENCIAS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        Text("Ajusta tu espacio", style = AgronomIaTheme.emphasizedTypography.titleLarge, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                        Text("Accesibilidad, servicios y datos de tu cuenta.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f))
+                    }
                 }
             }
 

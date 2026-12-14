@@ -72,6 +72,7 @@ private val weekDays = listOf("", "Lunes", "Martes", "Miércoles", "Jueves", "Vi
 @Composable
 fun CalendarScreen() {
     var selectedTab by remember { mutableIntStateOf(0) }
+    val highContrast = LocalAccessibilityState.current.highContrast
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -81,20 +82,26 @@ fun CalendarScreen() {
             title = "Calendario",
             subtitle = if (selectedTab == 0) "Horario semanal y cuidados" else "Entregas de Canvas LMS"
         )
-        TabRow(
-            selectedTabIndex = selectedTab,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.primary,
-            indicator = { tabPositions ->
-                if (selectedTab in tabPositions.indices) {
-                    TabRowDefaults.PrimaryIndicator(
-                        modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                        height = 3.dp,
-                        shape = RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
-                    )
-                }
-            }
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            shape = RoundedCornerShape(ExpressiveCorners.ExtraLarge),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = if (highContrast) BorderStroke(2.dp, MaterialTheme.colorScheme.outline) else null
         ) {
+            TabRow(
+                selectedTabIndex = selectedTab,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentColor = MaterialTheme.colorScheme.primary,
+                indicator = { tabPositions ->
+                    if (selectedTab in tabPositions.indices) {
+                        TabRowDefaults.PrimaryIndicator(
+                            modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                            height = 3.dp,
+                            shape = RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
+                        )
+                    }
+                }
+            ) {
             Tab(
                 selected = selectedTab == 0,
                 onClick = { selectedTab = 0 },
@@ -127,6 +134,7 @@ fun CalendarScreen() {
                     )
                 }
             )
+            }
         }
         Box(
             modifier = Modifier
@@ -164,51 +172,33 @@ private fun SchedulePlannerScreen(viewModel: WeeklyScheduleViewModel = viewModel
             .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Cabecera de sección
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Surface(
+            shape = RoundedCornerShape(ExpressiveCorners.ExtraLarge),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            border = if (highContrast) BorderStroke(2.dp, MaterialTheme.colorScheme.outline) else null,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Surface(
-                modifier = Modifier.size(48.dp),
-                shape = RoundedCornerShape(
-                    topStart = ExpressiveCorners.Large,
-                    topEnd = ExpressiveCorners.ExtraSmall,
-                    bottomEnd = ExpressiveCorners.Large,
-                    bottomStart = ExpressiveCorners.Large
-                ),
-                color = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Filled.DateRange,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(24.dp)
-                    )
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Surface(shape = RoundedCornerShape(ExpressiveCorners.Large), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)) {
+                        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.DateRange, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("PLANIFICACIÓN", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        Text("Mi semana", style = AgronomIaTheme.emphasizedTypography.titleLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Text("Clases y cuidados en un solo lugar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f))
+                    }
+                    FilledTonalIconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
+                        if (state.isLoading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        else Icon(Icons.Filled.Refresh, contentDescription = "Actualizar horario")
+                    }
                 }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Mi horario semanal",
-                    style = AgronomIaTheme.emphasizedTypography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Clases oficiales y cuidados recomendados para tus plantas",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            FilledTonalIconButton(
-                onClick = viewModel::refresh,
-                enabled = !state.isLoading
-            ) {
-                if (state.isLoading) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                } else {
-                    Icon(Icons.Filled.Refresh, contentDescription = "Actualizar horario")
+                HorizontalDivider(color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.16f))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ScheduleMetric("${state.classes.size}", "clases", Modifier.weight(1f))
+                    ScheduleMetric("${state.careTasks.size}", "cuidados", Modifier.weight(1f))
                 }
             }
         }
@@ -337,6 +327,24 @@ private fun SchedulePlannerScreen(viewModel: WeeklyScheduleViewModel = viewModel
                     onDelete = viewModel::deleteCareTask
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ScheduleMetric(value: String, label: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(ExpressiveCorners.Large),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.68f)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text(value, style = AgronomIaTheme.emphasizedTypography.titleLarge, color = MaterialTheme.colorScheme.primary)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
