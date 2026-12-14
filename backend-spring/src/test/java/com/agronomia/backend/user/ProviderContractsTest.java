@@ -107,6 +107,10 @@ class ProviderContractsTest {
         server.createContext("/v2/identify/all", exchange -> {
             query.set(exchange.getRequestURI().getQuery());
             exchange.getRequestBody().readAllBytes();
+            if (query.get().contains("api-key=bad-key")) {
+                send(exchange, 403, "{\"error\":\"Invalid API key\"}");
+                return;
+            }
             send(exchange, 200, "{\"results\":[]}");
         });
         Path file = Files.write(temp.resolve("fixture.png"), new byte[]{1, 2, 3});
@@ -115,6 +119,9 @@ class ProviderContractsTest {
         assertThat(plant.configured()).isTrue();
         plant.identify(photos, "auto", AiClient.Deadline.after(Duration.ofSeconds(30)), "user-key");
         assertThat(query.get()).contains("api-key=user-key").doesNotContain("system-key");
+        assertThatThrownBy(() -> plant.identify(photos, "auto", AiClient.Deadline.after(Duration.ofSeconds(30)), "bad-key"))
+                .isInstanceOfSatisfying(com.agronomia.backend.images.ApiException.class,
+                        error -> assertThat(error.getMessage()).contains("no es válida"));
         var missing = new PlantNetClient(base, "", "all", "es");
         assertThat(missing.configured()).isFalse();
         assertThatThrownBy(() -> missing.identify(photos, "auto",

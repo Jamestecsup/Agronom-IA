@@ -91,19 +91,9 @@ class AiSettingsController {
 
     @GetMapping("/ai/capabilities")
     ResponseEntity<?> capabilities(@RequestHeader(name="Authorization", required=false) String token,
-                                   @RequestHeader(name="X-Client", required=false) String client) {
+                                   @RequestHeader(name="X-Client", required=false) String ignoredClient) {
         long user = accounts.requireUser(token);
         var body = mapper.createObjectNode();
-        if ("mobile".equalsIgnoreCase(client)) {
-            body.putNull("provider_id");
-            var features = body.putObject("features");
-            feature(features.putObject("card"), true, "");
-            feature(features.putObject("chat"), true, "");
-            feature(features.putObject("chat_photo"), true, "");
-            feature(features.putObject("schedule_pdf"), true, "");
-            feature(features.putObject("care_plan"), true, "");
-            return ok(body);
-        }
         var profile = store.active(user);
         body.put("provider_id", profile == null ? null : profile.id());
         boolean vision = profile == null || profile.vision();

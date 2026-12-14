@@ -39,6 +39,8 @@ public class OpenAiClient implements AiClient {
     private final AtomicInteger requests = new AtomicInteger();
     private final ThreadLocal<Runnable> charge = new ThreadLocal<>();
 
+    boolean isConfigured() { return key != null && !key.isBlank() && model != null && !model.isBlank(); }
+
     <T> T withCharge(Runnable operation, java.util.function.Supplier<T> action) {
         charge.set(operation);
         try { return action.get(); }
@@ -154,6 +156,9 @@ public class OpenAiClient implements AiClient {
                     continue;
                 }
                 if (status < 200 || status >= 300 || body.hasNonNull("error")) {
+                    if (status == 401 || status == 403) {
+                        throw new Failure("La clave del proveedor de IA del sistema no es válida. Contacta con administración.", false);
+                    }
                     if (vision && noImageSupport(body)) {
                         throw new Failure("El modelo de IA configurado no admite imágenes. Configura AI_VISION_MODEL.", true);
                     }

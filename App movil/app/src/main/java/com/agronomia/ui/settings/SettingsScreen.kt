@@ -138,6 +138,8 @@ fun SettingsScreen(
                 }
             )
 
+            SettingsServiceCards()
+
             // Botón para restaurar valores por defecto
             OutlinedButton(
                 onClick = { AccessibilityPreferences.resetDefaults(context) },

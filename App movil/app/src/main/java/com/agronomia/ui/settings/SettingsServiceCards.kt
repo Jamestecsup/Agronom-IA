@@ -1,0 +1,153 @@
+package com.agronomia.ui.settings
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import com.agronomia.data.remote.*
+import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+@Composable
+internal fun SettingsServiceCards() {
+    val api = NetworkModule.userApiService
+    val scope = rememberCoroutineScope()
+    var providers by remember { mutableStateOf(AiProvidersResponse()) }
+    var presets by remember { mutableStateOf(emptyList<AiPresetDto>()) }
+    var plantNet by remember { mutableStateOf<PlantNetKeyDto?>(null) }
+    var plants by remember { mutableStateOf(emptyList<IdentifiedPlantDto>()) }
+    var name by remember { mutableStateOf("") }
+    var base by remember { mutableStateOf("") }
+    var model by remember { mutableStateOf("") }
+    var key by remember { mutableStateOf("") }
+    var contextWindow by remember { mutableStateOf("8192") }
+    var maxOutput by remember { mutableStateOf("768") }
+    var maxConcurrency by remember { mutableStateOf("2") }
+    var editId by remember { mutableStateOf<String?>(null) }
+    var plantKey by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var confirm by remember { mutableStateOf<Pair<String, suspend () -> Unit>?>(null) }
+    var activateConfirm by remember { mutableStateOf<AiProviderDto?>(null) }
+
+    fun refresh() = scope.launch {
+        busy = true
+        try {
+            providers = api.aiProviders(); presets = api.aiPresets().presets
+            plantNet = api.plantNetKey(); plants = api.identifiedPlants().plants
+        } catch (e: Exception) { message = readableError(e, "No se pudieron cargar los ajustes.") }
+        finally { busy = false }
+    }
+    LaunchedEffect(Unit) { refresh() }
+    fun run(action: suspend () -> Unit, success: String) {
+        scope.launch { busy = true; message = null; try { action(); refresh(); message = success }
+            catch (e: Exception) { message = readableError(e, "No se pudo completar la solicitud.") } finally { busy = false } }
+    }
+    if (confirm != null) AlertDialog(
+        onDismissRequest = { confirm = null },
+        title = { Text("Confirmar eliminación") },
+        text = { Text(confirm!!.first) },
+        confirmButton = { TextButton(onClick = { val action = confirm!!.second; confirm = null; run(action, "Datos eliminados.") }) { Text("Eliminar") } },
+        dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancelar") } }
+    )
+    if (activateConfirm != null) AlertDialog(
+        onDismissRequest = { activateConfirm = null },
+        title = { Text("Usar proveedor propio") },
+        text = { Text("Aceptas que ${activateConfirm!!.name} (${activateConfirm!!.baseUrl}) reciba los datos necesarios para procesar fichas, conversaciones, fotos y horarios según el uso.") },
+        confirmButton = { TextButton(onClick = { val item = activateConfirm!!; activateConfirm = null; run({ api.selectAiProvider(AiSelectionRequest(item.id, true)); Unit }, "Proveedor activo.") }) { Text("Acepto y activo") } },
+        dismissButton = { TextButton(onClick = { activateConfirm = null }) { Text("Cancelar") } }
+    )
+
+    SettingsCard("Modelos de IA", "Los proveedores, claves y pruebas se gestionan en tu cuenta.") {
+        if (providers.providers.isEmpty()) Text("No tienes proveedores guardados. Si no eliges uno, se usará el del sistema cuando esté configurado.")
+        providers.providers.forEach { item ->
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Text("${item.name} · ${item.model}", style = MaterialTheme.typography.titleSmall)
+                Text("${item.status} · ${item.baseUrl} · clave ••••${item.keySuffix} · ${item.latencyMs?.let { "$it ms" } ?: "sin prueba"}")
+                Text("Visión: ${if (item.supportsVision) "sí" else "no"} · JSON: ${if (item.supportsJsonMode) "sí" else "no"} · contexto ${item.contextWindow} · salida ${item.maxOutputTokens}")
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TextButton(enabled = !busy, onClick = { run({ api.testAiProvider(item.id); Unit }, "Prueba completada.") }) { Text("Probar") }
+                    TextButton(enabled = !busy && item.status == "activo" && providers.activeId != item.id, onClick = { activateConfirm = item }) { Text(if (providers.activeId == item.id) "Activo" else "Activar") }
+                    TextButton(enabled = !busy, onClick = { editId = item.id; name = item.name; base = item.baseUrl; model = item.model; key = ""; contextWindow = item.contextWindow.toString(); maxOutput = item.maxOutputTokens.toString() }) { Text("Editar") }
+                    TextButton(enabled = !busy, onClick = { confirm = "¿Eliminar ${item.name}?" to { api.deleteAiProvider(item.id).requireSuccess() } }) { Text("Eliminar") }
+                }
+            }
+            HorizontalDivider()
+        }
+        Text("Presets conocidos", style = MaterialTheme.typography.titleSmall)
+        presets.forEach { preset -> TextButton(onClick = { name = preset.name; base = preset.baseUrl; model = preset.model; editId = null; key = ""; contextWindow = "8192"; maxOutput = "768"; maxConcurrency = "2" }) { Text(preset.name) } }
+        OutlinedTextField(name, { name = it }, label = { Text("Nombre") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(base, { base = it }, label = { Text("URL base") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(model, { model = it }, label = { Text("Modelo") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(key, { key = it }, label = { Text(if (editId == null) "Clave del proveedor" else "Nueva clave (opcional)") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(contextWindow, { contextWindow = it.filter(Char::isDigit) }, label = { Text("Ventana de contexto (1024–262144)") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(maxOutput, { maxOutput = it.filter(Char::isDigit) }, label = { Text("Tokens de salida (128–8192)") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(maxConcurrency, { maxConcurrency = it.filter(Char::isDigit) }, label = { Text("Llamadas simultáneas (1–4)") }, modifier = Modifier.fillMaxWidth())
+        Button(enabled = !busy && name.isNotBlank() && base.isNotBlank() && model.isNotBlank()
+            && (editId != null || key.length in 8..1024)
+            && contextWindow.toIntOrNull()?.let { it in 1024..262144 } == true
+            && maxOutput.toIntOrNull()?.let { it in 128..8192 } == true
+            && maxConcurrency.toIntOrNull()?.let { it in 1..4 } == true, onClick = {
+            val request = AiProviderRequest(name.trim(), base.trim(), model.trim(), key.trim().ifBlank { null }, contextWindow.toIntOrNull() ?: 8192, maxOutput.toIntOrNull() ?: 768, maxConcurrency.toIntOrNull() ?: 2)
+            run({ if (editId == null) api.createAiProvider(request) else api.updateAiProvider(editId!!, request); key = ""; editId = null }, "Proveedor guardado. Prueba la conexión antes de activarlo.")
+        }) { Text(if (editId == null) "Añadir proveedor" else "Guardar cambios") }
+        TextButton(enabled = !busy, onClick = { run({ api.selectAiProvider(AiSelectionRequest()); Unit }, "Se usará el modelo del sistema.") }) { Text("Volver al modelo del sistema") }
+    }
+
+    SettingsCard("Pl@ntNet", "Se necesita una clave válida para identificar plantas.") {
+        val status = plantNet
+        Text(if (status == null) "Cargando estado…" else "Fuente: ${when (status.source) { "user" -> "Tu clave"; "system" -> "Clave del sistema"; else -> "Sin clave" }}${if (status.keySuffix.isNotEmpty()) " · sufijo ••••${status.keySuffix}" else ""}")
+        OutlinedTextField(plantKey, { plantKey = it }, label = { Text("Clave de Pl@ntNet") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+        Row {
+            Button(enabled = !busy && plantKey.trim().length >= 8, onClick = { val secret = plantKey.trim(); run({ api.savePlantNetKey(PlantNetKeyRequest(secret)); plantKey = "" }, "Clave de Pl@ntNet guardada.") }) { Text("Guardar clave") }
+            TextButton(enabled = !busy, onClick = { val secret = plantKey.trim(); run({ api.testPlantNetKey(PlantNetKeyRequest(secret)); Unit }, "La clave de Pl@ntNet funciona.") }) { Text("Probar") }
+        }
+        TextButton(enabled = !busy && status?.userConfigured == true, onClick = { confirm = "¿Quitar tu clave de Pl@ntNet?" to { api.deletePlantNetKey(); Unit } }) { Text("Quitar mi clave") }
+    }
+
+    SettingsCard("Datos y privacidad", "Las eliminaciones afectan a los datos de tu cuenta y no se pueden deshacer.") {
+        if (plants.isEmpty()) Text("No hay plantas guardadas.")
+        plants.forEach { plant ->
+            Text(plant.commonName.ifBlank { plant.scientificName }, style = MaterialTheme.typography.titleSmall)
+            Row {
+                TextButton(enabled = !busy, onClick = { confirm = "Se eliminarán los mensajes y las fotos de progreso del chat de ${plant.commonName.ifBlank { plant.scientificName }}. La ficha seguirá en tu jardín." to { api.deletePlantChat(plant.id).requireSuccess() } }) { Text("Borrar chat") }
+                TextButton(enabled = !busy, onClick = { confirm = "Se eliminará ${plant.commonName.ifBlank { plant.scientificName }} por completo: ficha, fotos, chat, tareas de cuidado e historial de identificación." to { api.deletePlant(plant.id).requireSuccess() } }) { Text("Borrar planta") }
+            }
+        }
+        TextButton(enabled = !busy && plants.isNotEmpty(), onClick = { confirm = "Se eliminarán los mensajes y fotos de progreso de todas las conversaciones. Las plantas seguirán en tu jardín." to { api.deleteAllChats(true).requireSuccess() } }) { Text("Borrar todos los chats") }
+        TextButton(enabled = !busy && plants.isNotEmpty(), onClick = { confirm = "Se eliminarán todas las plantas con sus fichas, fotos, chats y tareas de cuidado." to { api.deleteAllPlants(true).requireSuccess() } }) { Text("Borrar todas las plantas") }
+    }
+    if (message != null) Text(message!!, color = MaterialTheme.colorScheme.primary)
+    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+}
+
+private fun retrofit2.Response<Unit>.requireSuccess() {
+    if (!isSuccessful) error(errorBody()?.string()?.let { runCatching { NetworkModule.json.parseToJsonElement(it).jsonObject["error"]?.jsonPrimitive?.content }.getOrNull() }
+        ?: "No se pudo completar la solicitud (HTTP ${code()}).")
+}
+
+private fun readableError(error: Exception, fallback: String): String {
+    if (error is HttpException) {
+        val body = error.response()?.errorBody()?.string()
+        val message = body?.let { runCatching { NetworkModule.json.parseToJsonElement(it).jsonObject["error"]?.jsonPrimitive?.content }.getOrNull() }
+        if (!message.isNullOrBlank()) return message
+    }
+    return error.message ?: fallback
+}
+
+@Composable
+private fun SettingsCard(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
+    ElevatedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall)
+            content()
+        }
+    }
+}

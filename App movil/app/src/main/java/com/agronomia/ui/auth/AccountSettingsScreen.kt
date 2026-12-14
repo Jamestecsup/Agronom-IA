@@ -26,6 +26,7 @@ import com.agronomia.ui.theme.LocalAccessibilityState
 @Composable
 fun AccountSettingsScreen() {
     val activity = LocalContext.current as? Activity
+    val username = activity?.getSharedPreferences("agronom-ia-auth", 0)?.getString("username", null)
     val highContrast = LocalAccessibilityState.current.highContrast
 
     Surface(
@@ -52,11 +53,16 @@ fun AccountSettingsScreen() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Text(
+                text = if (NetworkModule.currentUserToken() == null) "Sin sesión activa" else "${username ?: "Cuenta activa"} · sesión activa; preferencias y credenciales sincronizadas.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Spacer(Modifier.height(4.dp))
             FilledTonalButton(
                 onClick = {
                     activity?.getSharedPreferences("agronom-ia-auth", 0)
-                        ?.edit()?.remove("token")?.apply()
+                        ?.edit()?.remove("token")?.remove("username")?.apply()
                     NetworkModule.setUserToken(null)
                     activity?.recreate()
                 },

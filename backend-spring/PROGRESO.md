@@ -1,9 +1,11 @@
 # Progreso
 ## Estado actual
 - Rama de trabajo: `main`; el panel de administración ya incorpora dashboard, auditoría de cuentas y exportación CSV.
-- App movil (Android): cliente de usuario Spring Boot (sin proveedor IA propio en Ajustes); envia `X-Client: mobile` en todas las peticiones.
+- App movil (Android): Ajustes incluye Modelos de IA, Pl@ntNet, cuatro borrados de privacidad y estado de sesión; consume los endpoints Spring existentes.
 - Android usa `10.0.2.2:8081` en emulador; para teléfono físico requiere IP LAN del equipo, y Spring dev escucha en `0.0.0.0`.
-- Backend Spring: si llega `X-Client: mobile`, IA movil usa Qwen primero (`ai.mobile.*`) y respaldo Gemini nativo AI Studio (generateContent). Si no, se mantiene flujo previo (proveedor activo del usuario o sistema) para web.
+- Backend Spring: web y móvil resuelven igual: proveedor propio seleccionado o proveedor del sistema; `X-Client: mobile` solo identifica el origen y no fuerza proveedor ni fallback.
+- Si no hay proveedor IA seleccionable ni proveedor del sistema configurado, Spring responde 503 con `Falta configurar un proveedor de IA en Ajustes.`
+- Identificación usa clave Pl@ntNet propia y, si falta, la del sistema; clave ausente o inválida genera mensaje explícito sin exponer el secreto.
 - Qwen local Tecsup usa `/api/v1` y el modelo FP8; bases raíz, `/api` y `/v1` se normalizan solo para ese host. Otros proveedores y Gemini no cambian.
 - Web-user sin cambios en este flujo.
 - Documentación: README raíz incluye diagramas Mermaid de arquitectura, MER y Gantt estimado.

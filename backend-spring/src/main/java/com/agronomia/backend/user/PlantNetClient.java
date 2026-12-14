@@ -80,6 +80,7 @@ public class PlantNetClient {
             if (response == null || !response.isObject()) throw unavailable();
             return response;
         } catch (RestClientResponseException error) {
+            if (error.getStatusCode().value() == 401 || error.getStatusCode().value() == 403) throw invalidKey();
             if (error.getStatusCode().value() == 404) return com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode();
             throw unavailable();
         } catch (RestClientException error) {

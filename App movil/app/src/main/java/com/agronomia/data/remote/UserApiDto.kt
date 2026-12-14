@@ -3,11 +3,21 @@ package com.agronomia.data.remote
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+@Serializable data class AiProvidersResponse(@SerialName("active_id") val activeId: String? = null, val providers: List<AiProviderDto> = emptyList())
+@Serializable data class AiProviderDto(val id: String = "", val name: String = "", @SerialName("base_url") val baseUrl: String = "", val model: String = "", @SerialName("context_window") val contextWindow: Int = 0, @SerialName("max_output_tokens") val maxOutputTokens: Int = 0, @SerialName("supports_vision") val supportsVision: Boolean = false, @SerialName("supports_json_mode") val supportsJsonMode: Boolean = false, val status: String = "", @SerialName("latency_ms") val latencyMs: Long? = null, @SerialName("key_suffix") val keySuffix: String = "")
+@Serializable data class AiPresetsResponse(val presets: List<AiPresetDto> = emptyList())
+@Serializable data class AiPresetDto(val name: String = "", @SerialName("base_url") val baseUrl: String = "", val model: String = "")
+@Serializable data class AiProviderRequest(val name: String, @SerialName("base_url") val baseUrl: String, val model: String, @SerialName("api_key") val apiKey: String? = null, @SerialName("context_window") val contextWindow: Int = 8192, @SerialName("max_output_tokens") val maxOutputTokens: Int = 768, @SerialName("max_concurrency") val maxConcurrency: Int = 2)
+@Serializable data class AiSelectionRequest(@SerialName("provider_id") val providerId: String? = null, val consent: Boolean = false)
+@Serializable data class PlantNetKeyDto(@SerialName("user_configured") val userConfigured: Boolean = false, @SerialName("system_configured") val systemConfigured: Boolean = false, val source: String = "none", @SerialName("key_suffix") val keySuffix: String = "")
+@Serializable data class PlantNetKeyRequest(@SerialName("api_key") val apiKey: String)
+@Serializable data class PlantNetTestDto(val ok: Boolean = false, val source: String = "", val account: String = "", val plan: String = "", val status: String = "", @SerialName("latency_ms") val latencyMs: Long = 0)
+
 /*
  * DTOs del backend Spring Boot (servicio de usuario).
  *
- * El móvil solo manda fotos/mensajes: Spring Boot hace Pl@ntNet + Gemini con las
- * skills y devuelve la ficha ya armada.
+ * El cliente móvil Spring Boot comparte identificación, configuración y privacidad
+ * con la web; el servidor devuelve las fichas ya armadas.
  */
 
 // ---------- Subida de imágenes ----------

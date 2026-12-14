@@ -48,6 +48,43 @@ class ProviderStoreTest {
     void stop() { if (database != null) database.shutdown(); }
 
     @Test
+    void mobileOriginUsesTheSelectedUserProviderAndMissingSystemProviderIsActionable() {
+        var profile = store.create(1, json.createObjectNode().put("name", "Elegido").put("model", "small")
+                .put("base_url", "http://127.0.0.1:13301/v1").put("api_key", "synthetic-credential"));
+        store.recordProbe(profile, true, false, true, 8192, 12);
+        store.select(1, profile.id(), true);
+        var system = mock(OpenAiClient.class);
+        when(system.isConfigured()).thenReturn(true);
+        var resolver = new AiProviderResolver(system, store, mock(ProviderTransport.class), json, 25);
+        MobileAiContext.markMobile();
+        try {
+            assertThat(resolver.forUser(1).supportsVision()).isFalse();
+        } finally {
+            MobileAiContext.clear();
+        }
+
+        var withoutSystem = new AiProviderResolver(mock(OpenAiClient.class), store, mock(ProviderTransport.class), json, 25);
+        assertThatThrownBy(() -> withoutSystem.forUser(2)).isInstanceOf(ApiException.class)
+                .hasMessage("Falta configurar un proveedor de IA en Ajustes.");
+    }
+
+    @Test
+    void selectedProviderWithRejectedCredentialReturnsActionableErrorWithoutSecret() {
+        var profile = store.create(1, json.createObjectNode().put("name", "Elegido").put("model", "small")
+                .put("base_url", "http://127.0.0.1:13301/v1").put("api_key", "never-return-this-secret"));
+        store.recordProbe(profile, true, false, true, 8192, 12);
+        store.select(1, profile.id(), true);
+        var transport = mock(ProviderTransport.class);
+        when(transport.call(any(), eq("/chat/completions"), any(), any()))
+                .thenReturn(new ProviderTransport.Response(401, json.missingNode()));
+        var resolver = new AiProviderResolver(mock(OpenAiClient.class), store, transport, json, 25);
+        assertThatThrownBy(() -> resolver.forUser(1).reply("chat", java.util.List.of(AiClient.message("user", "hola")), false))
+                .isInstanceOf(ApiException.class)
+                .hasMessage("La clave del proveedor activo no es válida. Revisa Modelos de IA en Ajustes.")
+                .hasMessageNotContaining("never-return-this-secret");
+    }
+
+    @Test
     void protectsSettingsOverHttp() throws Exception {
         var profile = store.create(1, json.createObjectNode().put("name","Prueba").put("model","small")
                 .put("base_url","http://127.0.0.1:13301/v1").put("api_key","synthetic-credential")
@@ -58,8 +95,7 @@ class ProviderStoreTest {
         when(accounts.requireUser("Bearer A")).thenReturn(1L);
         when(accounts.requireUser("Bearer B")).thenReturn(2L);
         var transport = mock(ProviderTransport.class);
-        var resolver = new AiProviderResolver(mock(OpenAiClient.class), store, transport, json, 25,
-                "", "Qwen/Qwen3.6-35B-A3B-FP", "", "https://generativelanguage.googleapis.com/v1beta/openai/", "gemini-3.5-flash-lite", "");
+        var resolver = new AiProviderResolver(mock(OpenAiClient.class), store, transport, json, 25);
         var http = MockMvcBuilders.standaloneSetup(new AiSettingsController(accounts, store, resolver, json))
                 .setControllerAdvice(new ApiExceptionHandler()).build();
         String api = "/agronomia-api/api";
@@ -95,8 +131,7 @@ class ProviderStoreTest {
         var profile = store.create(1, json.createObjectNode().put("name","Prueba").put("model","small")
                 .put("base_url","http://127.0.0.1:13301/v1").put("api_key","synthetic-credential"));
         var transport = mock(ProviderTransport.class);
-        var resolver = new AiProviderResolver(mock(OpenAiClient.class), store, transport, json, 25,
-                "", "Qwen/Qwen3.6-35B-A3B-FP", "", "https://generativelanguage.googleapis.com/v1beta/openai/", "gemini-3.5-flash-lite", "");
+        var resolver = new AiProviderResolver(mock(OpenAiClient.class), store, transport, json, 25);
         var color = new java.util.concurrent.atomic.AtomicReference<>("OK");
         when(transport.call(any(),eq("/models"),isNull(),any())).thenReturn(new ProviderTransport.Response(404,json.missingNode()));
         when(transport.call(any(),eq("/chat/completions"),any(),any())).thenAnswer(call -> {

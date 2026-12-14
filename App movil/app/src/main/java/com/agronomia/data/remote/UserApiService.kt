@@ -14,6 +14,8 @@ import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Query
 import retrofit2.http.Url
+import retrofit2.http.Field
+import retrofit2.http.FormUrlEncoded
 
 /**
  * Servicio del backend Spring Boot (servicio de usuario).
@@ -22,6 +24,22 @@ import retrofit2.http.Url
  * `local.properties` (BACKEND_BASE_URL), distinta en emulador y móvil físico.
  */
 interface UserApiService {
+
+    @GET("agronomia-api/api/ai/providers") suspend fun aiProviders(): AiProvidersResponse
+    @GET("agronomia-api/api/ai/presets") suspend fun aiPresets(): AiPresetsResponse
+    @POST("agronomia-api/api/ai/providers") suspend fun createAiProvider(@Body request: AiProviderRequest): AiProviderDto
+    @PATCH("agronomia-api/api/ai/providers/{id}") suspend fun updateAiProvider(@Path("id") id: String, @Body request: AiProviderRequest): AiProviderDto
+    @POST("agronomia-api/api/ai/providers/{id}/test") suspend fun testAiProvider(@Path("id") id: String): AiProviderDto
+    @DELETE("agronomia-api/api/ai/providers/{id}") suspend fun deleteAiProvider(@Path("id") id: String): retrofit2.Response<Unit>
+    @PUT("agronomia-api/api/ai/selection") suspend fun selectAiProvider(@Body request: AiSelectionRequest): retrofit2.Response<Unit>
+    @GET("agronomia-api/api/plantnet/key") suspend fun plantNetKey(): PlantNetKeyDto
+    @PUT("agronomia-api/api/plantnet/key") suspend fun savePlantNetKey(@Body request: PlantNetKeyRequest): PlantNetKeyDto
+    @POST("agronomia-api/api/plantnet/key/test") suspend fun testPlantNetKey(@Body request: PlantNetKeyRequest): PlantNetTestDto
+    @DELETE("agronomia-api/api/plantnet/key") suspend fun deletePlantNetKey(): PlantNetKeyDto
+    @DELETE("agronomia-api/api/chat") suspend fun deletePlantChat(@Query("plant_id") id: String): retrofit2.Response<Unit>
+    @DELETE("agronomia-api/api/plants/{plantId}") suspend fun deletePlant(@Path("plantId") id: String): retrofit2.Response<Unit>
+    @DELETE("agronomia-api/api/chats") suspend fun deleteAllChats(@Query("confirm") confirm: Boolean): retrofit2.Response<Unit>
+    @DELETE("agronomia-api/api/plants") suspend fun deleteAllPlants(@Query("confirm") confirm: Boolean): retrofit2.Response<Unit>
 
     /** Inicia sesión para que Spring Boot asocie fotos, identificaciones y chat. */
     @POST("agronomia-api/api/login")
@@ -39,7 +57,7 @@ interface UserApiService {
         @Part photos: List<MultipartBody.Part>
     ): UploadResponse
 
-    /** Ejecuta Pl@ntNet + Gemini con las skills y devuelve la ficha. */
+    /** Ejecuta Pl@ntNet y el proveedor de IA configurado para la cuenta. */
     @Multipart
     @POST
     suspend fun identify(

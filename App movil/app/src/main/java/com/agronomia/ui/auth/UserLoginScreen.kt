@@ -136,7 +136,7 @@ fun UserLoginScreen(onAuthenticated: () -> Unit) {
                     }
                 } else {
                     context.getSharedPreferences("agronom-ia-auth", 0)
-                        .edit().putString("token", response.token).apply()
+                        .edit().putString("token", response.token).putString("username", response.username).apply()
                     NetworkModule.setUserToken(response.token)
                     onAuthenticated()
                 }
