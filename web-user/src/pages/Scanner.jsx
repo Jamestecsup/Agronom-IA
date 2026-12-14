@@ -16,6 +16,42 @@ const ORGANS = [
   { value: "habit", label: "Planta entera" },
 ];
 
+const ORGAN_ICONS = {
+  auto: <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z" />,
+  flower: <>
+    <circle cx="12" cy="7.4" r="2.4" />
+    <circle cx="12" cy="16.6" r="2.4" />
+    <circle cx="7.4" cy="12" r="2.4" />
+    <circle cx="16.6" cy="12" r="2.4" />
+    <circle cx="12" cy="12" r="2.2" />
+  </>,
+  leaf: <>
+    <path d="M20 4C10 4 4 8.5 4 15c0 3 2 5 5 5 6.5 0 11-6 11-16Z" />
+    <path d="M4 20 15 9" />
+  </>,
+  fruit: <>
+    <circle cx="12" cy="14.5" r="6" />
+    <path d="M12 8.5c0-2.2 1.4-4 3.8-4.3M12 8.5c-1.6-.9-3.4-.7-4.5.5" />
+  </>,
+  bark: <path d="M8 4c-1 4 1 6 0 10s1 6 0 6M12 4c-1 4 1 6 0 10s1 6 0 6M16 4c-1 4 1 6 0 10s1 6 0 6" />,
+  habit: <>
+    <path d="M12 21v-9" />
+    <path d="M12 15c-3.5 0-5.5-2.2-5.5-5.5C10 9.5 12 11.7 12 15Z" />
+    <path d="M12 12.5c0-3.5 2.2-5.5 5.5-5.5 0 3.5-2.2 5.5-5.5 5.5Z" />
+    <path d="M5 21h14" />
+  </>,
+};
+
+function OrganIcon({ name }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ORGAN_ICONS[name]}
+    </svg>
+  );
+}
+
+
 /**
  * Escáner: sube 1-5 fotos, indica el órgano y pide la identificación a Django.
  * Si hay dudas muestra las candidatas para que el agricultor elija.
@@ -219,15 +255,27 @@ export default function Scanner({ onResult }) {
 
   return (
     <>
-      <section className="hero">
+      <section className="scan-hero">
+        <span className="scan-eyebrow"><i aria-hidden="true" />Identificación botánica</span>
         <h2>Identifica tu planta</h2>
         <p>
           Sube hasta {MAX_FILES} fotos de la flor, la hoja o la planta entera.
           Cuanta mejor luz y detalle, mejor será la ficha.
         </p>
+        <ul className="scan-facts">
+          <li><strong>1–5</strong> fotos</li>
+          <li><strong>Flor, hoja</strong> o planta entera</li>
+          <li><strong>Ficha</strong> con cuidados</li>
+        </ul>
       </section>
 
-      <div className="card" style={{ padding: 22 }}>
+      <div className="card scan-card">
+        <ol className="scan-steps" aria-hidden="true">
+          <li className={files.length === 0 ? "active" : "done"}><span>1</span>Fotos</li>
+          <li className={files.length > 0 ? "active" : ""}><span>2</span>Órgano</li>
+          <li className={files.length > 0 ? "active" : ""}><span>3</span>Identificar</li>
+        </ol>
+
         <div
           className={`dropzone ${drag ? "drag" : ""}`}
           onClick={() => inputRef.current?.click()}
@@ -250,9 +298,16 @@ export default function Scanner({ onResult }) {
             }
           }}
         >
-          <div className="icon" aria-hidden="true">📷</div>
+          <span className="dropzone-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+              strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+              <path d="M8 12h8M12 8v8" />
+            </svg>
+          </span>
           <strong>Arrastra tus fotos o haz clic para elegirlas</strong>
-          <span>JPG, PNG o WebP · hasta {MAX_FILES} fotos · 8 MB por foto</span>
+          <span className="dropzone-hint">JPG, PNG o WebP · hasta {MAX_FILES} fotos · 8 MB por foto</span>
+          <span className="dropzone-cta" aria-hidden="true">Elegir fotos</span>
         </div>
 
         <input
@@ -268,47 +323,62 @@ export default function Scanner({ onResult }) {
         />
 
         {files.length > 0 && (
-          <div className="previews">
-            {files.map((item, index) => (
-              <div className="preview" key={item.url}>
-                <img src={item.url} alt={`Foto ${index + 1}`} />
-                <button
-                  className="remove"
-                  onClick={() => removeFile(index)}
-                  disabled={busy}
-                  aria-label={`Quitar foto ${index + 1}`}
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
-          </div>
+          <>
+            <div className="previews-head">
+              <strong>Fotos listas</strong>
+              <span>{files.length} de {MAX_FILES}</span>
+            </div>
+            <div className="previews">
+              {files.map((item, index) => (
+                <div className="preview" key={item.url}>
+                  <img src={item.url} alt={`Foto ${index + 1}`} />
+                  <button
+                    className="remove"
+                    onClick={() => removeFile(index)}
+                    disabled={busy}
+                    aria-label={`Quitar foto ${index + 1}`}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          </>
         )}
 
-        <p className="hint">
-          ¿Qué se ve en la foto? Elegir el órgano mejora la identificación.
-        </p>
-        <div className="organ-row">
-          {ORGANS.map((option) => (
-            <button
-              key={option.value}
-              className={`chip ${organ === option.value ? "active" : ""}`}
-              aria-pressed={organ === option.value}
-              onClick={() => setOrgan(option.value)}
-              disabled={busy}
-            >
-              {option.label}
-            </button>
-          ))}
+        <div className="organ-block">
+          <div className="organ-head">
+            <strong>¿Qué se ve en la foto?</strong>
+            <span>Opcional · mejora la identificación</span>
+          </div>
+          <div className="organ-row">
+            {ORGANS.map((option) => (
+              <button
+                key={option.value}
+                className={`chip ${organ === option.value ? "active" : ""}`}
+                aria-pressed={organ === option.value}
+                onClick={() => setOrgan(option.value)}
+                disabled={busy}
+              >
+                <OrganIcon name={option.value} />
+                {option.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="actions">
+        <div className="scan-actions">
           <button
-            className="btn"
+            className="btn scan-submit"
             onClick={handleIdentify}
             disabled={files.length === 0 || busy}
           >
-            {busy && <span className="spinner" />}
+            {busy
+              ? <span className="spinner" />
+              : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+                  strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m12 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" />
+                </svg>}
             {busy ? phaseLabel : error ? "Reintentar identificación" : "Identificar"}
           </button>
           {busy && <button type="button" className="btn ghost" onClick={() => {
@@ -321,14 +391,14 @@ export default function Scanner({ onResult }) {
               Limpiar
             </button>
           )}
-          <span className="hint">
-            {files.length} de {MAX_FILES} fotos
+          <span className="scan-counter">
+            <strong>{files.length}</strong> / {MAX_FILES} fotos
           </span>
         </div>
         {busy && <p className="scan-progress"><span role="status">{phaseLabel}</span> <span>{elapsed} s</span></p>}
 
         {error && (
-          <div className="alert error" role="alert" style={{ marginTop: 16, marginBottom: 0 }}>
+          <div className="alert error scan-alert" role="alert">
             {error}
           </div>
         )}
@@ -337,8 +407,7 @@ export default function Scanner({ onResult }) {
           <div
             className={`alert ${
               messageTitle === "Información insuficiente." ? "warn" : "ok"
-            }`}
-            style={{ marginTop: 16 }}
+            } scan-alert`}
           >
             <strong>{messageTitle}</strong> {message}
             {messageTitle !== "Información insuficiente." && (
@@ -352,12 +421,14 @@ export default function Scanner({ onResult }) {
         )}
 
         {candidates.length > 0 && (
-          <div style={{ marginTop: 20 }}>
-            <h3 style={{ margin: "0 0 4px" }}>¿Cuál es tu planta?</h3>
-            <p className="hint" style={{ marginTop: 0 }}>
-              La app encontró varias especies parecidas. Elige la que coincida
-              con la tuya:
-            </p>
+          <div className="candidate-block">
+            <div className="candidate-head">
+              <h3>¿Cuál es tu planta?</h3>
+              <p className="hint">
+                La app encontró varias especies parecidas. Elige la que coincida
+                con la tuya:
+              </p>
+            </div>
             <div className="candidates">
               {candidates.map((candidate) => (
                 <CandidateCard

@@ -4,6 +4,7 @@ import Users from "../pages/Users";
 import Plants from "../pages/Plants";
 import Chats from "../pages/Chats";
 import Icon from "./Icon";
+import Logo from "./Logo";
 
 const VIEWS = [
   { id: "dashboard", label: "Resumen", icon: "overview" },
@@ -23,7 +24,7 @@ export default function Shell({ session, onLogout }) {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark"><Icon name="plant" size={23} /></div>
+          <Logo size={42} className="brand-logo" />
           <div>
             <h1>Agronom-IA</h1>
             <span>ADMINISTRACIÓN</span>

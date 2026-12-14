@@ -13,6 +13,8 @@
 - Web-user: la clave de Pl@ntNet es obligatoria para identificar; Ajustes permite guardar la propia (cifrada, solo sufijo), probarla contra Pl@ntNet y recurrir a `PLANTNET_API_KEY` si no hay propia.
 - Web-user: categorías de la ficha usan iconos SVG y términos del glosario con fondo/contraste visibles también en modo oscuro.
 - Web-user: sección de chat rediseñada (lista lateral de conversaciones, cabecera con avatar, burbujas con avatar, composer compacto y estado vacío con sugerencias).
+- Web-user: escáner rediseñado (hero/guía, pasos, dropzone, chips de órgano con icono, acciones y progreso); header con logo SVG y perfil de usuario (avatar, rol, salir).
+- Logo SVG aplicado en web-user, web-admin y launcher Android (adaptativo + PNG legacy).
 - Spring: pistas de candidatas activadas por defecto y agrupadas según el límite de salida del proveedor; un lote fallido deja las candidatas sin pista y solo registra el tipo de error.
 - Pruebas: Spring completo OK, Django 6 OK y build de web-admin/web-user OK.
 ## Hecho

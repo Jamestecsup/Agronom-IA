@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { login, register } from "../api";
+import Logo from "../components/Logo";
 
 /**
  * Acceso a la web de usuario. El registro crea una cuenta con rol `user`
@@ -34,10 +35,10 @@ export default function Login({ onLogin }) {
     <div className="login-page">
       <div className="login-card">
         <div className="brand">
-          <div className="brand-mark">🌿</div>
+          <Logo size={48} className="login-logo" />
           <div>
             <h1>Agronom-IA</h1>
-            <span>ASISTENTE BOTÁNICO</span>
+            <span className="brand-tagline">Asistente botánico</span>
           </div>
         </div>
 
