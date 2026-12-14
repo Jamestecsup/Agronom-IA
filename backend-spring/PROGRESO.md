@@ -16,6 +16,7 @@
 - Web-user: escáner rediseñado (hero/guía, pasos, dropzone, chips de órgano con icono, acciones y progreso); header con logo SVG y perfil de usuario (avatar, rol, salir).
 - Logo SVG aplicado en web-user, web-admin y launcher Android (adaptativo + PNG legacy).
 - Web-user/Ajustes: cuatro borrados confirmados (chat o planta seleccionada, todos los chats o todas las plantas); borrar plantas incluye ficha, fotos, chat y tareas.
+- Web-user/Ajustes rediseñados: hero con navegación de secciones, tarjetas jerárquicas, iconos SVG, estados de credencial/proveedor y zona de privacidad agrupada; responsivo y sin pérdida de funciones.
 - Spring: pistas de candidatas activadas por defecto y agrupadas según el límite de salida del proveedor; un lote fallido deja las candidatas sin pista y solo registra el tipo de error.
 - Pruebas: Spring completo 63 OK/1 omitida, Django 6 OK y build de web-admin/web-user OK.
 ## Hecho

@@ -10,6 +10,48 @@ const labels = {
   density: "Densidad", garden: "Diseño del jardín", motion: "Movimiento",
 };
 
+const ICONS = {
+  sliders: <>
+    <path d="M4 7h9" /><path d="M17 7h3" /><circle cx="15" cy="7" r="2" />
+    <path d="M4 17h3" /><path d="M11 17h9" /><circle cx="9" cy="17" r="2" />
+  </>,
+  spark: <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z" />,
+  key: <>
+    <circle cx="8" cy="15" r="3.5" /><path d="m10.5 12.5 7-7" />
+    <path d="m15 8 2 2" /><path d="m17.5 5.5 2 2" />
+  </>,
+  shield: <>
+    <path d="M12 3 5 6v5c0 4.4 2.9 8.3 7 10 4.1-1.7 7-5.6 7-10V6Z" />
+    <path d="m9 12 2 2 4-4" />
+  </>,
+  user: <>
+    <circle cx="12" cy="8" r="3.5" />
+    <path d="M5 20c0-3.4 3.1-5.5 7-5.5s7 2.1 7 5.5" />
+  </>,
+  eye: <>
+    <path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12Z" />
+    <circle cx="12" cy="12" r="2.5" />
+  </>,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  reset: <><path d="M4 11a8 8 0 1 1 2.3 6.2" /><path d="M4 5v6h6" /></>,
+  plus: <path d="M12 5v14M5 12h14" />,
+  trash: <>
+    <path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="m6 7 1 13h10l1-13" />
+    <path d="M10 11v5M14 11v5" />
+  </>,
+  alert: <>
+    <path d="M12 4 2.5 20h19Z" /><path d="M12 10v4" /><path d="M12 17h.01" />
+  </>,
+  plug: <>
+    <path d="M9 3v5M15 3v5" /><path d="M6 8h12v4a6 6 0 0 1-12 0Z" /><path d="M12 18v3" />
+  </>,
+};
+
+function SettingsIcon({ name, className }) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>;
+}
+
 export default function Settings({ username, appearance, onAppearance }) {
   const [data, setData] = useState({ providers: [], active_id: null });
   const [presets, setPresets] = useState([]);
@@ -105,13 +147,38 @@ export default function Settings({ username, appearance, onAppearance }) {
 
   const selectedPlant = plants.find((item) => item.id === plant);
   const defaults = edit || presets[preset] || {};
-  return <section aria-labelledby="settings-heading">
-    <div className="section-heading"><div><h1 id="settings-heading">Ajustes</h1><p>Personaliza tu espacio y controla tus datos.</p></div></div>
+  const plantNetLabel = !plantNet ? "Cargando" : plantNet.source === "user" ? "Tu clave"
+    : plantNet.source === "system" ? "Clave del sistema" : "Sin clave";
+  return <section className="settings-page" aria-labelledby="settings-heading">
+    <header className="settings-hero">
+      <div className="settings-hero-copy">
+        <span className="settings-eyebrow"><SettingsIcon name="sliders" /> Preferencias de la cuenta</span>
+        <h1 id="settings-heading">Ajustes</h1>
+        <p>Configura la apariencia, conecta tus servicios y decide qué datos conservar.</p>
+      </div>
+      <div className="settings-hero-side">
+        <span className="settings-user-chip"><SettingsIcon name="user" /> {username}</span>
+        <nav className="settings-jump" aria-label="Secciones de ajustes">
+          <a href="#appearance">Apariencia</a>
+          <a href="#models">Modelos</a>
+          <a href="#plantnet">Pl@ntNet</a>
+          <a href="#account">Cuenta</a>
+          <a href="#privacy">Privacidad</a>
+        </nav>
+      </div>
+    </header>
     {error && <p className="alert error" role="alert">{error}</p>}
     {notice && <p className="alert ok" role="status">{notice}</p>}
     <div className="settings-grid">
-      <section className="card inset" aria-labelledby="appearance-heading">
-        <h2 id="appearance-heading">Apariencia</h2>
+      <article className="settings-card card inset" id="appearance" aria-labelledby="appearance-heading">
+        <header className="settings-card-head">
+          <span className="settings-card-icon"><SettingsIcon name="sliders" /></span>
+          <div className="settings-card-title">
+            <h2 id="appearance-heading">Apariencia</h2>
+            <p>Tema, acento, tipografía y tamaño de lectura.</p>
+          </div>
+          <span className="settings-badge">7 preferencias</span>
+        </header>
         <form onSubmit={(event) => { event.preventDefault(); perform(() => savePreferences(appearance), "Apariencia sincronizada."); }}>
           <div className="field-grid">
             {Object.entries(OPTIONS).map(([key, options]) => <label key={key}>{labels[key]}
@@ -119,34 +186,62 @@ export default function Settings({ username, appearance, onAppearance }) {
                 {Object.entries(options).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select></label>)}
           </div>
-          <div className="theme-preview"><strong>Vista previa</strong><p>Revisa el contraste y la lectura antes de guardar.</p></div>
-          <div className="actions">
-            <button className="btn" disabled={busy}>Guardar apariencia</button>
-            <button className="btn ghost" type="button" onClick={() => appearanceChange(DEFAULT_APPEARANCE)}>Restablecer</button>
+          <div className="theme-preview">
+            <SettingsIcon name="eye" />
+            <div><strong>Vista previa</strong><p>Revisa el contraste y la lectura antes de guardar.</p></div>
+          </div>
+          <div className="settings-actions actions">
+            <button className="btn" disabled={busy}><SettingsIcon name="check" /> Guardar apariencia</button>
+            <button className="btn ghost" type="button" disabled={busy}
+              onClick={() => appearanceChange(DEFAULT_APPEARANCE)}>
+              <SettingsIcon name="reset" /> Restablecer
+            </button>
           </div>
         </form>
-      </section>
-      <section className="card inset" aria-labelledby="provider-heading">
-        <h2 id="provider-heading">Modelos de IA</h2>
+      </article>
+
+      <article className="settings-card card inset" id="models" aria-labelledby="models-heading">
+        <header className="settings-card-head">
+          <span className="settings-card-icon"><SettingsIcon name="spark" /></span>
+          <div className="settings-card-title">
+            <h2 id="models-heading">Modelos de IA</h2>
+            <p>Prueba, activa o retira los proveedores de tu cuenta.</p>
+          </div>
+          <span className={`settings-badge ${data.active_id ? "ok" : ""}`}>
+            {data.active_id ? "Modelo propio" : "Modelo del sistema"}
+          </span>
+        </header>
         {ready && <button className="btn ghost" disabled={busy || data.active_id == null}
           onClick={() => perform(() => providerAction(() => selectProvider(null, false)), "Modelo del sistema activo.")}>
           {data.active_id == null ? "Modelo del sistema activo" : "Usar modelo del sistema"}
         </button>}
         {!ready && !error && <p role="status">Cargando proveedores…</p>}
-        <ul className="provider-list">{data.providers.map((provider) => <li key={provider.id}>
-          <strong>{provider.name}{data.active_id === provider.id ? " · Activo" : ""}</strong>
-          <span>{provider.model} · clave terminada en {provider.key_suffix}</span>
-          <span>{provider.status === "activo" ? `Prueba: ${provider.latency_ms} ms · visión ${provider.supports_vision ? "sí" : "no"} · JSON ${provider.supports_json_mode ? "sí" : "no"}`
-            : provider.status === "fallido" ? "La conexión falló" : "Pendiente de prueba"}</span>
-          <div className="actions">
-            <button className="btn ghost" disabled={busy} onClick={() => perform(() => providerAction(() => probeProvider(provider.id)), "Prueba terminada.")}>Probar conexión</button>
-            <button className="btn ghost" disabled={busy || provider.status !== "activo" || data.active_id === provider.id}
+        <ul className="provider-list">{data.providers.map((provider) => <li key={provider.id}
+          className={data.active_id === provider.id ? "provider active" : "provider"}>
+          <div className="provider-top">
+            <span className="provider-avatar">{(provider.name || "?").slice(0, 1).toUpperCase()}</span>
+            <div className="provider-copy">
+              <strong>{provider.name}{data.active_id === provider.id ? " · Activo" : ""}</strong>
+              <span>{provider.model}</span>
+            </div>
+            {data.active_id === provider.id && <span className="provider-active-pill"><SettingsIcon name="check" /> Activo</span>}
+          </div>
+          <div className="provider-meta">
+            <span><SettingsIcon name="key" /> clave terminada en {provider.key_suffix}</span>
+            <span className={`provider-status ${provider.status}`}>
+              {provider.status === "activo" ? `Prueba: ${provider.latency_ms} ms · visión ${provider.supports_vision ? "sí" : "no"} · JSON ${provider.supports_json_mode ? "sí" : "no"}`
+                : provider.status === "fallido" ? "La conexión falló" : "Pendiente de prueba"}
+            </span>
+          </div>
+          <div className="settings-actions actions">
+            <button className="btn ghost small" disabled={busy} onClick={() => perform(() => providerAction(() => probeProvider(provider.id)), "Prueba terminada.")}>Probar conexión</button>
+            <button className="btn ghost small" disabled={busy || provider.status !== "activo" || data.active_id === provider.id}
               onClick={() => setConfirm({ kind: "activate", provider })}>Activar</button>
-            <button className="btn ghost" disabled={busy} onClick={() => setEdit(provider)}>Editar</button>
-            <button className="btn ghost" disabled={busy} onClick={() => setConfirm({ kind: "remove", provider })}>Eliminar</button>
+            <button className="btn ghost small" disabled={busy} onClick={() => setEdit(provider)}>Editar</button>
+            <button className="btn ghost small" disabled={busy} onClick={() => setConfirm({ kind: "remove", provider })}>Eliminar</button>
           </div>
         </li>)}</ul>
-        <h3>{edit ? "Editar proveedor" : "Añadir proveedor"}</h3>
+        <h3 className="settings-subhead"><SettingsIcon name={edit ? "sliders" : "plus"} /> {edit ? "Editar proveedor" : "Añadir proveedor"}</h3>
         {!edit && <label>Rellenar con un modelo conocido
           <select onChange={(event) => setPreset(event.target.value)} value={preset}>
             <option value="">Configuración propia</option>
@@ -166,58 +261,109 @@ export default function Settings({ username, appearance, onAppearance }) {
             <label>Tokens de salida<input type="number" name="max_output_tokens" min="128" max="8192" defaultValue={defaults.max_output_tokens} /></label>
             <label>Llamadas simultáneas<input type="number" name="max_concurrency" min="1" max="4" defaultValue={defaults.max_concurrency} /></label>
           </div></details>
-          <div className="actions">
+          <div className="settings-actions actions">
             <button className="btn" disabled={busy}>{edit ? "Guardar cambios" : "Añadir proveedor"}</button>
-            {edit && <button type="button" className="btn ghost" onClick={() => setEdit(null)}>Cancelar edición</button>}
+            {edit && <button type="button" className="btn ghost" disabled={busy} onClick={() => setEdit(null)}>Cancelar edición</button>}
           </div>
         </form>
-      </section>
-      <section className="card inset" aria-labelledby="plantnet-heading">
-        <h2 id="plantnet-heading">Pl@ntNet</h2>
-        <p>La clave de Pl@ntNet es obligatoria para identificar plantas. Guarda la tuya aquí; si no, se usa la del sistema.</p>
+      </article>
+
+      <article className="settings-card card inset" id="plantnet" aria-labelledby="plantnet-heading">
+        <header className="settings-card-head">
+          <span className="settings-card-icon"><SettingsIcon name="key" /></span>
+          <div className="settings-card-title">
+            <h2 id="plantnet-heading">Pl@ntNet</h2>
+            <p>Clave obligatoria para identificar plantas desde las fotos.</p>
+          </div>
+          <span className={`settings-badge ${plantNet?.source === "user" ? "ok" : plantNet?.source === "none" ? "warn" : ""}`}>
+            {plantNetLabel}
+          </span>
+        </header>
         {!plantNet && !error && <p role="status">Cargando credencial…</p>}
-        {plantNet && <p>
-          {plantNet.source === "user" ? `Usando tu clave terminada en ${plantNet.key_suffix}.`
+        {plantNet && <div className={`credential-status ${plantNet.source}`}>
+          <SettingsIcon name={plantNet.source === "none" ? "alert" : "check"} />
+          <p>{plantNet.source === "user" ? `Usando tu clave terminada en ${plantNet.key_suffix}.`
             : plantNet.source === "system" ? "Usando la clave del sistema."
-            : "No hay ninguna clave configurada: la identificación no funcionará hasta que guardes una."}
-        </p>}
+              : "No hay ninguna clave configurada: la identificación no funcionará hasta que guardes una."}</p>
+        </div>}
         <form onSubmit={submitPlantNet}>
           <label>{plantNet?.user_configured ? "Nueva clave (opcional)" : "Clave de Pl@ntNet"}
             <input name="plantnet_key" type="password" required={plantNet?.source === "none"}
               minLength={8} maxLength={1024} autoComplete="new-password" />
           </label>
-          <div className="actions">
-            <button className="btn" disabled={busy}>Guardar clave</button>
-            <button type="button" className="btn ghost" disabled={busy}
-              onClick={(event) => testPlantNet(event.currentTarget.form)}>Probar clave</button>
-            {plantNet?.user_configured && <button type="button" className="btn ghost" disabled={busy}
+          <div className="settings-actions actions">
+            <button className="btn" disabled={busy}><SettingsIcon name="check" /> Guardar clave</button>
+            <button className="btn ghost" disabled={busy} type="button"
+              onClick={(event) => testPlantNet(event.currentTarget.form)}>
+              <SettingsIcon name="plug" /> Probar clave
+            </button>
+            {plantNet?.user_configured && <button className="btn ghost" disabled={busy} type="button"
               onClick={() => perform(async () => { setPlantNetTest(null); setPlantNet(await removePlantNetKey()); },
                 "Clave eliminada. Se usará la del sistema.")}>
               Quitar mi clave
             </button>}
           </div>
         </form>
-        {plantNetTest && <p className="hint" role="status">
-          Clave válida{plantNetTest.plan ? ` · plan ${plantNetTest.plan}` : ""}
+        {plantNetTest && <p className="hint credential-test" role="status">
+          <SettingsIcon name="check" /> Clave válida{plantNetTest.plan ? ` · plan ${plantNetTest.plan}` : ""}
           {plantNetTest.status ? ` (${plantNetTest.status})` : ""} · {plantNetTest.latency_ms} ms.
         </p>}
-      </section>
-      <section className="card inset" aria-labelledby="privacy-heading">
-        <h2 id="privacy-heading">Datos y privacidad</h2>
-        <p>Elimina conversaciones o identificaciones de tu cuenta. Estas acciones no se pueden deshacer.</p>
-        <label>Planta<select value={plant} onChange={(event) => setPlant(event.target.value)}><option value="">Elige una planta</option>
-          {plants.map((item) => <option key={item.id} value={item.id}>{item.common_name || item.scientific_name}</option>)}
-        </select></label>
-        <div className="actions">
-          <button className="btn ghost" disabled={!plant || busy} onClick={() => setConfirm({ kind: "plantChat" })}>Eliminar chat de la planta</button>
-          <button className="btn ghost" disabled={!plant || busy} onClick={() => setConfirm({ kind: "plant" })}>Eliminar planta seleccionada</button>
-          <button className="btn ghost" disabled={busy} onClick={() => setConfirm({ kind: "allChats" })}>Eliminar todos los chats</button>
-          <button className="btn ghost" disabled={plants.length === 0 || busy} onClick={() => setConfirm({ kind: "allPlants" })}>Eliminar todas las plantas</button>
+      </article>
+
+      <article className="settings-card card inset" id="account" aria-labelledby="account-heading">
+        <header className="settings-card-head">
+          <span className="settings-card-icon"><SettingsIcon name="user" /></span>
+          <div className="settings-card-title">
+            <h2 id="account-heading">Cuenta</h2>
+            <p>Datos de la sesión activa en este dispositivo.</p>
+          </div>
+        </header>
+        <div className="account-row">
+          <span className="account-avatar">{(username || "?").slice(0, 1).toUpperCase()}</span>
+          <div className="account-copy"><strong>{username}</strong><span>Sesión activa</span></div>
         </div>
-      </section>
-      <section className="card inset" aria-labelledby="account-heading">
-        <h2 id="account-heading">Cuenta</h2><p>Sesión de <strong>{username}</strong>.</p>
-      </section>
+      </article>
+
+      <article className="settings-card card inset danger-zone" id="privacy" aria-labelledby="privacy-heading">
+        <header className="settings-card-head">
+          <span className="settings-card-icon"><SettingsIcon name="shield" /></span>
+          <div className="settings-card-title">
+            <h2 id="privacy-heading">Datos y privacidad</h2>
+            <p>Elimina conversaciones o identificaciones de tu cuenta. Estas acciones no se pueden deshacer.</p>
+          </div>
+          <span className="settings-badge danger">Zona sensible</span>
+        </header>
+        <label className="privacy-picker">Planta
+          <select value={plant} onChange={(event) => setPlant(event.target.value)}>
+            <option value="">Elige una planta</option>
+            {plants.map((item) => <option key={item.id} value={item.id}>{item.common_name || item.scientific_name}</option>)}
+          </select>
+        </label>
+        <div className="privacy-groups">
+          <div className="privacy-group">
+            <span className="privacy-group-label">Planta seleccionada</span>
+            <div className="settings-actions actions">
+              <button className="btn ghost danger" disabled={!plant || busy} onClick={() => setConfirm({ kind: "plantChat" })}>
+                <SettingsIcon name="trash" /> Eliminar chat de la planta
+              </button>
+              <button className="btn ghost danger" disabled={!plant || busy} onClick={() => setConfirm({ kind: "plant" })}>
+                <SettingsIcon name="trash" /> Eliminar planta seleccionada
+              </button>
+            </div>
+          </div>
+          <div className="privacy-group">
+            <span className="privacy-group-label">Todo tu jardín</span>
+            <div className="settings-actions actions">
+              <button className="btn ghost danger" disabled={busy} onClick={() => setConfirm({ kind: "allChats" })}>
+                <SettingsIcon name="trash" /> Eliminar todos los chats
+              </button>
+              <button className="btn ghost danger" disabled={plants.length === 0 || busy} onClick={() => setConfirm({ kind: "allPlants" })}>
+                <SettingsIcon name="trash" /> Eliminar todas las plantas
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
     </div>
     {confirm && <ConfirmDialog busy={busy}
       title={confirm.kind === "activate" ? "Activar proveedor" : "Confirmar eliminación"}
