@@ -668,6 +668,9 @@ private fun CarePlanSection(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(plantName, style = AgronomIaTheme.emphasizedTypography.titleSmall)
+                                plant?.scientificName?.takeIf { it.isNotBlank() }?.let {
+                                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
                                 Text("${plantTasks.size} ${if (plantTasks.size == 1) "cuidado semanal" else "cuidados semanales"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             TextButton(enabled = !isSaving && plant != null, onClick = { plant?.let { onEditSaved(it.id) } }) { Text("Editar") }
@@ -708,12 +711,28 @@ private fun CarePlanSection(
                 OutlinedButton(onClick = { plantMenuExpanded = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(ExpressiveCorners.Large)) {
                     Icon(EcoLeafIcon, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text(selectedPlant?.let { it.commonName.ifBlank { it.scientificName } } ?: "Selecciona una planta", modifier = Modifier.weight(1f), textAlign = TextAlign.Start, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        selectedPlant?.let { plant ->
+                            plant.commonName.ifBlank { plant.scientificName } +
+                                plant.scientificName.takeIf { it.isNotBlank() && plant.commonName.isNotBlank() }?.let { " · $it" }.orEmpty()
+                        } ?: "Selecciona una planta",
+                        modifier = Modifier.weight(1f), textAlign = TextAlign.Start, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
                     Text("⌄", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                 }
                 DropdownMenu(expanded = plantMenuExpanded, onDismissRequest = { plantMenuExpanded = false }) {
                     plants.forEach { plant ->
-                        DropdownMenuItem(text = { Text(plant.commonName.ifBlank { plant.scientificName }) }, onClick = { onPlantSelect(plant.id); plantMenuExpanded = false })
+                        DropdownMenuItem(
+                            text = {
+                                Column {
+                                    Text(plant.commonName.ifBlank { plant.scientificName })
+                                    if (plant.scientificName.isNotBlank() && plant.commonName.isNotBlank()) {
+                                        Text(plant.scientificName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            },
+                            onClick = { onPlantSelect(plant.id); plantMenuExpanded = false }
+                        )
                     }
                 }
             }
@@ -734,7 +753,18 @@ private fun CarePlanSection(
             }
             draftTasks.forEachIndexed { index, task ->
                 val peerNames = draftCollisions.filter { it.first == task || it.second == task }.map { if (it.first == task) it.second.plantName else it.first.plantName }.distinct()
-                CareTaskEditor(task, classes, highContrast, onUpdate = { onUpdateDraft(index, it) }, onDelete = { onRemoveDraft(index) }, plantConflictNames = peerNames)
+                val occupiedTasks = otherPlantsSaved + draftTasks.filterIndexed { otherIndex, _ -> otherIndex != index }
+                val recommendations = if (hasConflict(task, classes) || peerNames.isNotEmpty()) {
+                    careRecommendations(task, classes, occupiedTasks)
+                } else emptyList()
+                CareTaskEditor(
+                    task, classes, highContrast,
+                    onUpdate = { onUpdateDraft(index, it) },
+                    onDelete = { onRemoveDraft(index) },
+                    plantConflictNames = peerNames,
+                    recommendations = recommendations,
+                    onChooseRecommendation = { slot -> onUpdateDraft(index) { it.copy(dayOfWeek = slot.day, startTime = slot.time) } }
+                )
             }
             Button(
                 onClick = onConfirm,
@@ -771,6 +801,38 @@ private fun careTasksOverlap(first: CarePlanTaskDto, second: CarePlanTaskDto): B
         firstStart < secondStart + second.durationMinutes && secondStart < firstStart + first.durationMinutes
     }.getOrDefault(false)
 }
+
+private data class CareTimeRecommendation(val day: Int, val time: String)
+
+private fun careRecommendations(
+    task: CarePlanTaskDto,
+    classes: List<WeeklyClassDto>,
+    occupiedTasks: List<CarePlanTaskDto>
+): List<CareTimeRecommendation> {
+    val currentMinute = runCatching { LocalTime.parse(task.startTime).toSecondOfDay() / 60 }.getOrDefault(7 * 60)
+    val slotsPerDay = 56 // 07:00–20:45, in 15-minute steps
+    val currentDaySlot = ((currentMinute - 7 * 60) / 15).coerceIn(0, slotsPerDay - 1)
+    val startSlot = (task.dayOfWeek - 1) * slotsPerDay + currentDaySlot
+    val result = mutableListOf<CareTimeRecommendation>()
+    for (offset in 1..(slotsPerDay * 7)) {
+        val absoluteSlot = (startSlot + offset) % (slotsPerDay * 7)
+        val day = absoluteSlot / slotsPerDay + 1
+        val minute = 7 * 60 + (absoluteSlot % slotsPerDay) * 15
+        if (minute + task.durationMinutes > 21 * 60) continue
+        val time = LocalTime.of(minute / 60, minute % 60)
+        if (hasConflict(day, time.toString(), task.durationMinutes, classes)) continue
+        val conflictsWithCare = occupiedTasks.any { other ->
+            other.dayOfWeek == day && runCatching {
+                val otherStart = LocalTime.parse(other.startTime).toSecondOfDay() / 60
+                minute < otherStart + other.durationMinutes && minute + task.durationMinutes > otherStart
+            }.getOrDefault(false)
+        }
+        if (!conflictsWithCare) result += CareTimeRecommendation(day, time.toString())
+        if (result.size == 2) return result
+    }
+    return result
+}
+
 @Composable
 private fun CareTaskEditor(
     task: CarePlanTaskDto,
@@ -778,7 +840,9 @@ private fun CareTaskEditor(
     highContrast: Boolean,
     onUpdate: ((CarePlanTaskDto) -> CarePlanTaskDto) -> Unit,
     onDelete: () -> Unit,
-    plantConflictNames: List<String> = emptyList()
+    plantConflictNames: List<String> = emptyList(),
+    recommendations: List<CareTimeRecommendation> = emptyList(),
+    onChooseRecommendation: (CareTimeRecommendation) -> Unit = {}
 ) {
     val fieldShape = RoundedCornerShape(ExpressiveCorners.Medium)
     Surface(
@@ -850,7 +914,8 @@ private fun CareTaskEditor(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
             }
-            if (hasConflict(task.dayOfWeek, task.startTime, task.durationMinutes, classes)) {
+            val classConflict = hasConflict(task.dayOfWeek, task.startTime, task.durationMinutes, classes)
+            if (classConflict) {
                 Text(
                     text = "Este cuidado se cruza con una clase. Cambia el día o la hora para guardar.",
                     style = MaterialTheme.typography.bodySmall,
@@ -865,6 +930,31 @@ private fun CareTaskEditor(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer
                     )
+                }
+            }
+            if (classConflict || plantConflictNames.isNotEmpty()) {
+                Text(
+                    if (recommendations.size == 2) {
+                        "Elige una de estas dos horas libres según tu horario de Tecsup${if (plantConflictNames.isNotEmpty()) " y los otros riegos" else ""}:"
+                    } else {
+                        "Alternativas libres según tu horario de Tecsup${if (plantConflictNames.isNotEmpty()) " y los otros riegos" else ""}:"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (recommendations.isEmpty()) {
+                    Text("No encontramos alternativas libres esta semana. Prueba otro día u hora.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        recommendations.forEachIndexed { index, slot ->
+                            FilterChip(
+                                selected = false,
+                                onClick = { onChooseRecommendation(slot) },
+                                label = { Text("${weekDays.getOrElse(slot.day) { "Día" }.take(3)} · ${slot.time}") },
+                                leadingIcon = { Text("${index + 1}", style = MaterialTheme.typography.labelSmall) }
+                            )
+                        }
+                    }
                 }
             }
         }

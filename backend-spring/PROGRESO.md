@@ -4,7 +4,7 @@
 - App móvil (Android): Jardín ofrece filtros por fotos y vista cuadrícula/lista; Calendario tiene horario semanal, Plan de cuidados y Tareas Canvas, con el día actual destacado.
 - Barra inferior móvil: el destino activo usa esquinas suaves y texto con contraste; su máscara y ripple ya no recortan etiquetas largas como “Calendario”.
 - Calendario móvil: los botones “Cambiar horario” y “Exportar PDF” mantienen sus etiquetas en una línea con espaciado compacto y altura suficiente.
-- Plan de cuidados guarda horarios por planta, permite editar o limpiar cada plan y señala cruces entre riegos antes de confirmar; backend rechaza conflictos con clases u otras plantas y conserva planes al importar horario.
+- Plan de cuidados requiere y filtra una planta por generación; propuestas con cruces de clases de Tecsup permanecen visibles y ofrecen dos horas libres según clases y riegos existentes. Guardado valida colisiones y los planes sobreviven al importar horario.
 - Ajustes incorpora navegación rápida, proveedores IA en tarjetas compactas, formulario/presets desplegables y privacidad por planta con acciones destructivas diferenciadas.
 - Android usa el logo SVG de Agronom-IA de la web como identidad renovada de la app.
 - Android usa `10.0.2.2:8081` en emulador; para teléfono físico requiere IP LAN del equipo, y Spring dev escucha en `0.0.0.0`.

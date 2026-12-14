@@ -183,10 +183,11 @@ class WeeklyScheduleViewModel(application: Application) : AndroidViewModel(appli
             try {
                 val result = withContext(Dispatchers.IO) { api.draftCarePlan(plantId) }
                 if (!result.success) error("No se pudo generar el plan de cuidados.")
+                val plantTasks = result.tasks.filter { it.plantId == plantId }
                 _uiState.value = _uiState.value.copy(
                     isGenerating = false,
-                    draftCareTasks = result.tasks,
-                    notice = if (result.tasks.isEmpty()) "La IA no encontró acciones de cuidado con datos suficientes." else "Revisa y ajusta el plan antes de guardarlo."
+                    draftCareTasks = plantTasks,
+                    notice = if (plantTasks.isEmpty()) "No se encontraron acciones para esta planta con datos suficientes." else "Propuesta solo para esta planta. Revisa los cruces con tu horario de Tecsup antes de guardar."
                 )
             } catch (error: Exception) {
                 _uiState.value = _uiState.value.copy(isGenerating = false, error = error.userMessage())

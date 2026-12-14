@@ -137,7 +137,7 @@ class ChatScheduleContractTest {
 
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
-    void confirmsScheduleAndDiscardsCareThatOverlapsClass() throws Exception {
+    void careDraftIsScopedToOnePlantAndKeepsClassConflictsVisible() throws Exception {
         var engine = mock(ScheduleAiService.class);
         var schedules = schedule(engine);
         var fixture = pending(false);
@@ -148,9 +148,10 @@ class ChatScheduleContractTest {
         verify(jdbc).update(contains("INSERT INTO horarios_semanales"), eq(USER), anyString());
 
         var plant = plantFixture();
+        var anotherPlant = plantFixture();
         when(jdbc.query(contains("SELECT classes FROM horarios_semanales"), any(RowMapper.class), eq(USER)))
                 .thenReturn(List.of(classes));
-        when(plants.plants(USER)).thenReturn(List.of(plant));
+        when(plants.plants(USER)).thenReturn(List.of(plant, anotherPlant));
         var response = json.createObjectNode();
         var tasks = response.putArray("tasks");
         tasks.addObject().put("plant_id", plant.publicId()).put("day_of_week", 1)
@@ -158,9 +159,13 @@ class ChatScheduleContractTest {
         tasks.addObject().put("plant_id", plant.publicId()).put("day_of_week", 1)
                 .put("title", "Válido").put("start_time", "10:00").put("duration_minutes", 20);
         when(engine.draftCarePlan(any(), anyLong())).thenReturn(response);
-        var drafted = schedules.draft(BEARER, "").path("tasks");
-        assertThat(drafted.size()).isEqualTo(1);
-        assertThat(drafted.get(0).path("title").asText()).isEqualTo("Válido");
+        var drafted = schedules.draft(BEARER, plant.publicId()).path("tasks");
+        assertThat(drafted.size()).isEqualTo(2);
+        assertThat(drafted.findValuesAsText("title")).containsExactly("No válido", "Válido");
+        var input = org.mockito.ArgumentCaptor.forClass(com.fasterxml.jackson.databind.JsonNode.class);
+        verify(engine).draftCarePlan(input.capture(), eq(USER));
+        assertThat(input.getValue().path("plants")).hasSize(1);
+        assertThat(input.getValue().path("plants").get(0).path("id").asText()).isEqualTo(plant.publicId());
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

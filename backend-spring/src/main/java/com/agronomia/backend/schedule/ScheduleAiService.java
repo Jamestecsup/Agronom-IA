@@ -170,7 +170,7 @@ public class ScheduleAiService {
                 "Datos de entrada:\nCLASES=" + classes.toString() + "\nPLANTAS=" + plants.toString());
         ArrayNode content = mapper.createArrayNode().add(prompt);
         JsonNode result = callAi(client, "Eres un agrónomo que organiza rutinas semanales sin cruzarlas con clases.", content, false);
-        ArrayNode tasks = normalizeTasks(result.path("tasks"), classes, plants);
+        ArrayNode tasks = normalizeTasks(result.path("tasks"), plants);
         ObjectNode response = mapper.createObjectNode();
         response.set("tasks", tasks);
         return response;
@@ -213,7 +213,7 @@ public class ScheduleAiService {
         return result;
     }
 
-    private ArrayNode normalizeTasks(JsonNode input, JsonNode classes, JsonNode plants) {
+    private ArrayNode normalizeTasks(JsonNode input, JsonNode plants) {
         ArrayNode result = mapper.createArrayNode();
         Set<String> plantIds = new HashSet<>();
         plants.forEach(plant -> plantIds.add(plant.path("id").asText()));
@@ -229,8 +229,6 @@ public class ScheduleAiService {
             duration = Math.max(5, Math.min(duration, 180));
             LocalTime start = LocalTime.parse(time);
             if (start.toSecondOfDay() / 60 + duration >= 24 * 60) continue;
-            LocalTime end = start.plusMinutes(duration);
-            if (overlapsClass(classes, day, start, end)) continue;
             ObjectNode task = result.addObject();
             task.put("plant_id", plantId);
             task.put("title", title);
@@ -240,17 +238,6 @@ public class ScheduleAiService {
             task.put("duration_minutes", duration);
         }
         return result;
-    }
-
-    private boolean overlapsClass(JsonNode classes, int day, LocalTime start, LocalTime end) {
-        for (JsonNode event : classes) {
-            if (event.path("day_of_week").asInt() != day) continue;
-            String classStart = normalizeTime(event.path("start_time").asText(""));
-            String classEnd = normalizeTime(event.path("end_time").asText(""));
-            if (classStart.isBlank() || classEnd.isBlank()) continue;
-            if (start.isBefore(LocalTime.parse(classEnd)) && end.isAfter(LocalTime.parse(classStart))) return true;
-        }
-        return false;
     }
 
     private String normalizeTime(String raw) {

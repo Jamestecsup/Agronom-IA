@@ -149,18 +149,15 @@ public class UserScheduleController {
 
     @PostMapping("/care-plan/draft")
     public ObjectNode draft(@RequestHeader(name = AUTHORIZATION, required = false) String token,
-                            @RequestParam(name = "plant_id", required = false, defaultValue = "") String plantId) {
+                            @RequestParam(name = "plant_id") String plantId) {
         long user = accounts.requireUser(token);
         JsonNode schedule = classes(user);
         if (schedule == null) schedule = json.createArrayNode();
         List<UserPlants.StoredPlant> available = new ArrayList<>(plants.plants(user));
         java.util.Collections.reverse(available);
-        if (!plantId.isBlank()) {
-            String selected = plantId.strip();
-            available.removeIf(plant -> !plant.publicId().equals(selected));
-            if (available.isEmpty()) throw invalid("No se encontró esa planta en tu jardín.");
-        }
-        if (available.isEmpty()) throw conflict("Primero identifica al menos una planta.");
+        String selected = plantId.strip();
+        available.removeIf(plant -> !plant.publicId().equals(selected));
+        if (available.isEmpty()) throw invalid("No se encontró esa planta en tu jardín.");
         var names = new HashMap<String, UserPlants.StoredPlant>();
         ArrayNode payload = json.createArrayNode();
         available.stream().limit(20).forEach(plant -> {
@@ -187,7 +184,7 @@ public class UserScheduleController {
             if (plant == null) continue;
             try {
                 Task task = fromNode(item, plant.id(), name(plant));
-                if (fitsDraft(task, schedule, accepted)) {
+                if (fitsDraft(task, accepted)) {
                     accepted.add(task);
                     result.add(taskNode(task, false));
                 }
@@ -392,15 +389,11 @@ public class UserScheduleController {
                 && overlap(start, end, minute(row.start), minute(row.start) + row.duration));
     }
 
-    private static boolean fitsDraft(Task task, JsonNode classes, List<Task> existing) {
+    private static boolean fitsDraft(Task task, List<Task> existing) {
         int start = minute(task.start), end = start + task.duration;
         if (task.day < 1 || task.day > 7 || end >= 1440
                 || existing.stream().filter(row -> row.plant.equals(task.plant)).count() >= 3) return false;
-        for (JsonNode block : classes) {
-            if (block.path("day_of_week").asInt() == task.day
-                    && overlap(start, end, minute(time(block.path("start_time").asText())),
-                    minute(time(block.path("end_time").asText())))) return false;
-        }
+        // Keep timetable overlaps in the draft so the app can explain them and offer alternatives.
         return true;
     }
 
