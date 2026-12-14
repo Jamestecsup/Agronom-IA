@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -309,28 +310,36 @@ private fun SchedulePlannerScreen(viewModel: WeeklyScheduleViewModel = viewModel
                         enabled = !state.isUploading,
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp),
-                        shape = ExpressiveCorners.Full
+                            .height(52.dp),
+                        shape = ExpressiveCorners.Full,
+                        contentPadding = PaddingValues(horizontal = 8.dp)
                     ) {
                         Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = if (state.isUploading) "Analizando…" else "Cambiar horario",
-                            style = AgronomIaTheme.emphasizedTypography.labelLarge
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     OutlinedButton(
                         onClick = { pdfSaver.launch("Horario_semanal_AgronomIA.pdf") },
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp),
-                        shape = ExpressiveCorners.Full
+                            .height(52.dp),
+                        shape = ExpressiveCorners.Full,
+                        contentPadding = PaddingValues(horizontal = 8.dp)
                     ) {
                         Icon(Icons.Filled.DateRange, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = "Exportar PDF",
-                            style = AgronomIaTheme.emphasizedTypography.labelLarge
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
