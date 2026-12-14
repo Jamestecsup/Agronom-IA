@@ -1,7 +1,7 @@
 # Agronom-IA: instrucciones para agentes
 - Backends: Spring (usuario, 8081) y Django (administración, 8000). Webs: web-user (5174) y web-admin (5173). MySQL 8.4.
 - Al empezar: `git status --short` y `git log -3 --oneline`. Lee solo la sección "Estado actual" de backend-spring/PROGRESO.md. El historial está en backend-spring/HISTORIAL.md: no lo leas salvo que haga falta.
-- Nunca toques `main` ni hagas push. Trabaja en la rama indicada en el prompt y termina cada hilo con un commit.
+- No hagas push. Puedes trabajar en `main` o en la rama indicada en el prompt (local, con cambios conscientes) y termina cada hilo con un commit.
 - Secretos: nunca los imprimas ni los commitees. `.env` y `local.properties` están ignorados. Si trabajas en un worktree nuevo, avísame para copiarlos, sin mostrar valores.
 - Sin llamadas externas (IA, Pl@ntNet) salvo autorización explícita: usa dobles de prueba.
 - No leas: node_modules, dist, target, .venv, build, Obsidian/.obsidian, archivos .lock ni binarios.
