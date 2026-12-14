@@ -2,6 +2,7 @@
 ## Estado actual
 - Rama de trabajo: `main`; el panel de administración ya incorpora dashboard, auditoría de cuentas y exportación CSV.
 - App móvil (Android): Jardín ofrece filtros por fotos y vista cuadrícula/lista; Calendario tiene horario semanal, Plan de cuidados y Tareas Canvas, con el día actual destacado.
+- Barra inferior móvil: el destino activo usa esquinas suaves y texto con contraste; su máscara y ripple ya no recortan etiquetas largas como “Calendario”.
 - Plan de cuidados guarda horarios por planta, permite editar o limpiar cada plan y señala cruces entre riegos antes de confirmar; backend rechaza conflictos con clases u otras plantas y conserva planes al importar horario.
 - Ajustes incorpora navegación rápida, proveedores IA en tarjetas compactas, formulario/presets desplegables y privacidad por planta con acciones destructivas diferenciadas.
 - Android usa el logo SVG de Agronom-IA de la web como identidad renovada de la app.

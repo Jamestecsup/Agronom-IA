@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Search
@@ -331,7 +332,7 @@ private fun NavigationDestinationItem(
     val activeLabelColor = if (highContrast) {
         MaterialTheme.colorScheme.primary
     } else {
-        MaterialTheme.colorScheme.secondary
+        MaterialTheme.colorScheme.primary
     }
     val inactiveColor = if (highContrast) {
         MaterialTheme.colorScheme.onSurface
@@ -401,11 +402,13 @@ private fun NavigationDestinationItem(
     } else {
         Column(
             modifier = modifier
-                .clip(CircleShape)
+                // A circular clip on the whole destination cuts the ends of long labels
+                // (for example, “Calendario”) into a rounded mask.
+                .clip(RoundedCornerShape(16.dp))
                 .selectable(
                     selected = isSelected,
                     interactionSource = interactionSource,
-                    indication = ripple(bounded = false),
+                    indication = ripple(bounded = true),
                     role = Role.Tab,
                     onClick = onClick
                 )
