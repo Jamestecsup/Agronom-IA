@@ -230,7 +230,7 @@ data class ScheduleImportResponse(
 data class ScheduleClassesRequest(val classes: List<WeeklyClassDto>)
 
 @Serializable
-data class CarePlanRequest(val tasks: List<CarePlanTaskDto>)
+data class CarePlanRequest(val tasks: List<CarePlanTaskDto>, @SerialName("plant_id") val plantId: String = "")
 
 @Serializable
 data class CarePlanResponse(

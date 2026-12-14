@@ -158,8 +158,10 @@ public class ScheduleAiService {
     private JsonNode careBatch(AiClient client, JsonNode classes, JsonNode plants) {
         ObjectNode prompt = mapper.createObjectNode();
         prompt.put("type", "text");
-        prompt.put("text", "Propón acciones recurrentes semanales de cuidado para estas plantas, respetando sus indicaciones " +
-                "botánicas y colocando cada acción solo fuera de los bloques de clase. Las clases son bloques ocupados " +
+        prompt.put("text", "Propón acciones recurrentes semanales de cuidado personalizadas para cada planta, priorizando " +
+                "el riego cuando la ficha indique una frecuencia segura. No copies el mismo horario o frecuencia a plantas " +
+                "distintas. Respeta las indicaciones botánicas y coloca cada acción solo fuera de los bloques de clase. " +
+                "Las clases son bloques ocupados " +
                 "con inicio y fin. No uses tareas ni entregas de Canvas. No inventes frecuencias de riego: cuando la ficha " +
                 "no indique una frecuencia segura, formula una acción de observación (por ejemplo, revisar humedad) y " +
                 "explica qué criterio seguir. Máximo 3 acciones por planta en la semana. Devuelve SOLO JSON: " +

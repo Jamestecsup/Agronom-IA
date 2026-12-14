@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.agronomia.data.remote.CarePlanRequest
 import com.agronomia.data.remote.CarePlanTaskDto
 import com.agronomia.data.remote.CareTaskTimeRequest
+import com.agronomia.data.remote.IdentifiedPlantDto
 import com.agronomia.data.remote.UserApiService
 import com.agronomia.data.remote.NetworkModule
 import com.agronomia.data.remote.ScheduleClassesRequest
@@ -29,6 +30,8 @@ data class WeeklyScheduleUiState(
     val isGenerating: Boolean = false,
     val isSaving: Boolean = false,
     val classes: List<WeeklyClassDto> = emptyList(),
+    val plants: List<IdentifiedPlantDto> = emptyList(),
+    val selectedCarePlantId: String? = null,
     val careTasks: List<CarePlanTaskDto> = emptyList(),
     val pendingImportId: String? = null,
     val editingClasses: List<WeeklyClassDto>? = null,
@@ -70,7 +73,8 @@ class WeeklyScheduleViewModel(application: Application) : AndroidViewModel(appli
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
             try {
                 val data = withContext(Dispatchers.IO) { api.weeklySchedule() }
-                applySchedule(data)
+                val garden = runCatching { withContext(Dispatchers.IO) { api.identifiedPlants().plants } }.getOrDefault(emptyList())
+                applySchedule(data, plants = garden)
             } catch (error: Exception) {
                 _uiState.value = _uiState.value.copy(isLoading = false, error = error.userMessage())
             }
@@ -155,11 +159,29 @@ class WeeklyScheduleViewModel(application: Application) : AndroidViewModel(appli
         }
     }
 
+    fun selectCarePlant(plantId: String) {
+        _uiState.value = _uiState.value.copy(selectedCarePlantId = plantId, draftCareTasks = null, error = null, notice = null)
+    }
+
+    fun editCarePlan(plantId: String) {
+        _uiState.value = _uiState.value.copy(
+            selectedCarePlantId = plantId,
+            draftCareTasks = _uiState.value.careTasks.filter { it.plantId == plantId },
+            error = null,
+            notice = "Ajusta los días y las horas de esta planta, revisa los avisos de cruce y guarda los cambios."
+        )
+    }
+
     fun generateCarePlan() {
+        val plantId = _uiState.value.selectedCarePlantId
+        if (plantId.isNullOrBlank()) {
+            _uiState.value = _uiState.value.copy(error = "Selecciona primero una planta de tu jardín.")
+            return
+        }
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isGenerating = true, error = null, notice = null)
             try {
-                val result = withContext(Dispatchers.IO) { api.draftCarePlan() }
+                val result = withContext(Dispatchers.IO) { api.draftCarePlan(plantId) }
                 if (!result.success) error("No se pudo generar el plan de cuidados.")
                 _uiState.value = _uiState.value.copy(
                     isGenerating = false,
@@ -185,10 +207,11 @@ class WeeklyScheduleViewModel(application: Application) : AndroidViewModel(appli
 
     fun confirmCarePlan() {
         val tasks = _uiState.value.draftCareTasks ?: return
+        val plantId = _uiState.value.selectedCarePlantId ?: return
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isSaving = true, error = null)
             try {
-                val result = withContext(Dispatchers.IO) { api.confirmCarePlan(CarePlanRequest(tasks)) }
+                val result = withContext(Dispatchers.IO) { api.confirmCarePlan(CarePlanRequest(tasks, plantId)) }
                 if (!result.success) error("No se pudo guardar el plan.")
                 _uiState.value = _uiState.value.copy(
                     isSaving = false,
@@ -267,12 +290,20 @@ class WeeklyScheduleViewModel(application: Application) : AndroidViewModel(appli
         return null
     }
 
-    private fun applySchedule(response: WeeklyScheduleResponse, notice: String? = null) {
+    private fun applySchedule(
+        response: WeeklyScheduleResponse,
+        notice: String? = null,
+        plants: List<IdentifiedPlantDto> = _uiState.value.plants
+    ) {
         val pending = response.pendingImport
+        val selectedPlant = _uiState.value.selectedCarePlantId?.takeIf { id -> plants.any { it.id == id } }
+            ?: plants.firstOrNull()?.id
         _uiState.value = _uiState.value.copy(
             isLoading = false,
             isSaving = false,
             classes = response.classes,
+            plants = plants,
+            selectedCarePlantId = selectedPlant,
             careTasks = response.careTasks,
             pendingImportId = pending?.id,
             editingClasses = pending?.classes,

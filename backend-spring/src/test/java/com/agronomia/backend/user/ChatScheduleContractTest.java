@@ -158,7 +158,7 @@ class ChatScheduleContractTest {
         tasks.addObject().put("plant_id", plant.publicId()).put("day_of_week", 1)
                 .put("title", "Válido").put("start_time", "10:00").put("duration_minutes", 20);
         when(engine.draftCarePlan(any(), anyLong())).thenReturn(response);
-        var drafted = schedules.draft(BEARER).path("tasks");
+        var drafted = schedules.draft(BEARER, "").path("tasks");
         assertThat(drafted.size()).isEqualTo(1);
         assertThat(drafted.get(0).path("title").asText()).isEqualTo("Válido");
     }

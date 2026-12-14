@@ -141,7 +141,6 @@ public class UserScheduleController {
                     INSERT INTO horarios_semanales(user_id,classes,updated_at) VALUES(?,?,UTC_TIMESTAMP(6))
                     ON DUPLICATE KEY UPDATE classes=VALUES(classes),updated_at=UTC_TIMESTAMP(6)
                     """, user, normalized.toString());
-            jdbc.update("DELETE FROM tareas_cuidado WHERE user_id=?", user);
             return null;
         });
         deleteFile(p.pdf);
@@ -149,11 +148,18 @@ public class UserScheduleController {
     }
 
     @PostMapping("/care-plan/draft")
-    public ObjectNode draft(@RequestHeader(name = AUTHORIZATION, required = false) String token) {
+    public ObjectNode draft(@RequestHeader(name = AUTHORIZATION, required = false) String token,
+                            @RequestParam(name = "plant_id", required = false, defaultValue = "") String plantId) {
         long user = accounts.requireUser(token);
-        JsonNode schedule = requireClasses(user);
+        JsonNode schedule = classes(user);
+        if (schedule == null) schedule = json.createArrayNode();
         List<UserPlants.StoredPlant> available = new ArrayList<>(plants.plants(user));
         java.util.Collections.reverse(available);
+        if (!plantId.isBlank()) {
+            String selected = plantId.strip();
+            available.removeIf(plant -> !plant.publicId().equals(selected));
+            if (available.isEmpty()) throw invalid("No se encontró esa planta en tu jardín.");
+        }
         if (available.isEmpty()) throw conflict("Primero identifica al menos una planta.");
         var names = new HashMap<String, UserPlants.StoredPlant>();
         ArrayNode payload = json.createArrayNode();
@@ -181,7 +187,7 @@ public class UserScheduleController {
             if (plant == null) continue;
             try {
                 Task task = fromNode(item, plant.id(), name(plant));
-                if (fits(task, schedule, accepted)) {
+                if (fitsDraft(task, schedule, accepted)) {
                     accepted.add(task);
                     result.add(taskNode(task, false));
                 }
@@ -198,19 +204,31 @@ public class UserScheduleController {
         long user = accounts.requireUser(token);
         JsonNode input = body.path("tasks");
         if (!input.isArray() || input.size() > 60) throw invalid("El plan debe tener como máximo 60 acciones semanales.");
+        String selectedPlant = body.path("plant_id").asText("").strip();
         return locked(user, () -> {
-            JsonNode schedule = requireClasses(user);
+            JsonNode schedule = classes(user);
+            if (schedule == null) schedule = json.createArrayNode();
             List<Task> list = new ArrayList<>();
             Map<String, UserPlants.StoredPlant> owned = new HashMap<>();
             plants.plants(user).forEach(plant -> owned.put(plant.publicId(), plant));
+            UserPlants.StoredPlant target = selectedPlant.isBlank() ? null : owned.get(selectedPlant);
+            if (!selectedPlant.isBlank() && target == null) throw invalid("No se encontró esa planta en tu jardín.");
+            List<Task> otherPlants = target == null ? List.of() : tasks(user).stream()
+                    .filter(task -> !task.plant.equals(target.id())).toList();
             for (JsonNode row : input) {
                 var plant = owned.get(row.path("plant_id").asText());
                 if (plant == null) throw invalid("Revisa la planta, el día y la duración de cada cuidado.");
+                if (target != null && !plant.id().equals(target.id())) {
+                    throw invalid("Cada plan debe contener acciones de una sola planta.");
+                }
                 var task = fromNode(row, plant.id(), name(plant));
-                if (!fits(task, schedule, list)) throw invalid("Revisa el máximo por planta y los cruces de horario.");
+                if (!fits(task, schedule, concat(otherPlants, list))) {
+                    throw conflict("Este riego se cruza con una clase o con el plan de otra planta. Ajusta el día o la hora.");
+                }
                 list.add(task);
             }
-            jdbc.update("DELETE FROM tareas_cuidado WHERE user_id=?", user);
+            if (target == null) jdbc.update("DELETE FROM tareas_cuidado WHERE user_id=?", user);
+            else jdbc.update("DELETE FROM tareas_cuidado WHERE user_id=? AND plant_id=?", user, target.id());
             for (Task task : list) {
                 jdbc.update("""
                         INSERT INTO tareas_cuidado(id,user_id,plant_id,title,instructions,day_of_week,start_time,duration_minutes,created_at)
@@ -372,6 +390,25 @@ public class UserScheduleController {
         }
         return existing.stream().noneMatch(row -> row.day == task.day
                 && overlap(start, end, minute(row.start), minute(row.start) + row.duration));
+    }
+
+    private static boolean fitsDraft(Task task, JsonNode classes, List<Task> existing) {
+        int start = minute(task.start), end = start + task.duration;
+        if (task.day < 1 || task.day > 7 || end >= 1440
+                || existing.stream().filter(row -> row.plant.equals(task.plant)).count() >= 3) return false;
+        for (JsonNode block : classes) {
+            if (block.path("day_of_week").asInt() == task.day
+                    && overlap(start, end, minute(time(block.path("start_time").asText())),
+                    minute(time(block.path("end_time").asText())))) return false;
+        }
+        return true;
+    }
+
+    private static List<Task> concat(List<Task> first, List<Task> second) {
+        var result = new ArrayList<Task>(first.size() + second.size());
+        result.addAll(first);
+        result.addAll(second);
+        return result;
     }
 
     private <T> T locked(long user, Supplier<T> action) {

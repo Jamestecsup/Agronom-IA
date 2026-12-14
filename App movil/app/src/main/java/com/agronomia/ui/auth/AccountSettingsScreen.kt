@@ -24,13 +24,13 @@ import com.agronomia.ui.theme.ExpressiveCorners
 import com.agronomia.ui.theme.LocalAccessibilityState
 
 @Composable
-fun AccountSettingsScreen() {
+fun AccountSettingsScreen(modifier: Modifier = Modifier) {
     val activity = LocalContext.current as? Activity
     val username = activity?.getSharedPreferences("agronom-ia-auth", 0)?.getString("username", null)
     val highContrast = LocalAccessibilityState.current.highContrast
 
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(ExpressiveCorners.ExtraLarge),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = if (highContrast) {

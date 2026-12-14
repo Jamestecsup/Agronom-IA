@@ -1,7 +1,10 @@
 # Progreso
 ## Estado actual
 - Rama de trabajo: `main`; el panel de administración ya incorpora dashboard, auditoría de cuentas y exportación CSV.
-- App movil (Android): Ajustes incluye Modelos de IA, Pl@ntNet, cuatro borrados de privacidad y estado de sesión; Jardín y Calendario usan cabeceras hero y tarjetas jerárquicas.
+- App móvil (Android): Jardín ofrece filtros por fotos y vista cuadrícula/lista; Calendario tiene horario semanal, Plan de cuidados y Tareas Canvas, con el día actual destacado.
+- Plan de cuidados guarda horarios por planta, permite editar o limpiar cada plan y señala cruces entre riegos antes de confirmar; backend rechaza conflictos con clases u otras plantas y conserva planes al importar horario.
+- Ajustes incorpora navegación rápida, proveedores IA en tarjetas compactas, formulario/presets desplegables y privacidad por planta con acciones destructivas diferenciadas.
+- Android usa el logo SVG de Agronom-IA de la web como identidad renovada de la app.
 - Android usa `10.0.2.2:8081` en emulador; para teléfono físico requiere IP LAN del equipo, y Spring dev escucha en `0.0.0.0`.
 - Backend Spring: web y móvil resuelven igual: proveedor propio seleccionado o proveedor del sistema; `X-Client: mobile` solo identifica el origen y no fuerza proveedor ni fallback.
 - Si no hay proveedor IA seleccionable ni proveedor del sistema configurado, Spring responde 503 con `Falta configurar un proveedor de IA en Ajustes.`

@@ -121,7 +121,7 @@ interface UserApiService {
     suspend fun cancelScheduleImport(@Path("importId") importId: String): SimpleActionResponse
 
     @POST("agronomia-api/api/schedule/care-plan/draft")
-    suspend fun draftCarePlan(): CarePlanResponse
+    suspend fun draftCarePlan(@Query("plant_id") plantId: String): CarePlanResponse
 
     @POST("agronomia-api/api/schedule/care-plan/confirm")
     suspend fun confirmCarePlan(@Body request: CarePlanRequest): CarePlanResponse

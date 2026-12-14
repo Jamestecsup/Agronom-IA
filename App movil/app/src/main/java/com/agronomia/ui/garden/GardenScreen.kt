@@ -17,10 +17,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,6 +38,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,11 +47,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -102,6 +110,8 @@ private val SproutIcon: ImageVector
     }
 private var _sproutIcon: ImageVector? = null
 
+private enum class GardenFilter { ALL, WITH_PHOTOS, WITHOUT_PHOTOS }
+
 /**
  * Galería y colección botánica M3 Expressive:
  * conserva íntegramente las funciones de `main` (`onNavigateToScan`, guía de 3 pasos en estado vacío,
@@ -116,7 +126,17 @@ fun GardenScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val highContrast = LocalAccessibilityState.current.highContrast
-    val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
+    var gridMode by remember { mutableStateOf(false) }
+    var filter by remember { mutableStateOf(GardenFilter.ALL) }
+    val visiblePlants = state.plants.filter { plant ->
+        val hasPhotos = state.progressImagesByPlant[plant.id].orEmpty().isNotEmpty()
+        when (filter) {
+            GardenFilter.ALL -> true
+            GardenFilter.WITH_PHOTOS -> hasPhotos
+            GardenFilter.WITHOUT_PHOTOS -> !hasPhotos
+        }
+    }
 
     LaunchedEffect(state.plants) {
         state.plants.forEach { viewModel.loadGallery(it.id) }
@@ -124,21 +144,23 @@ fun GardenScreen(
 
     Scaffold(
         topBar = {
-            AgronomIaTopBar(scrolled = listState.canScrollBackward)
+            AgronomIaTopBar(scrolled = gridState.canScrollBackward)
         },
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         modifier = modifier
     ) { padding ->
-        LazyColumn(
-            state = listState,
+        LazyVerticalGrid(
+            columns = if (gridMode) GridCells.Fixed(2) else GridCells.Fixed(1),
+            state = gridState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 GardenHeader(
                     plantCount = state.plants.size,
                     isLoading = state.loadingPlants,
@@ -147,8 +169,19 @@ fun GardenScreen(
                 )
             }
 
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                GardenControls(
+                    filter = filter,
+                    gridMode = gridMode,
+                    onFilter = { filter = it },
+                    onToggleGrid = { gridMode = !gridMode },
+                    photoCount = state.plants.count { state.progressImagesByPlant[it.id].orEmpty().isNotEmpty() },
+                    plantCount = state.plants.size
+                )
+            }
+
             if (state.loadingPlants && state.plants.isEmpty()) {
-                item {
+                item(span = { GridItemSpan(maxLineSpan) }) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -159,22 +192,91 @@ fun GardenScreen(
                     }
                 }
             } else if (state.plants.isEmpty()) {
-                item {
+                item(span = { GridItemSpan(maxLineSpan) }) {
                     GardenEmptyState(
                         highContrast = highContrast,
                         onScanClick = onNavigateToScan
                     )
                 }
             } else {
-                items(state.plants, key = { "garden_${it.id}" }) { plant ->
-                    GardenPlantCard(
-                        plant = plant,
-                        images = state.progressImagesByPlant[plant.id].orEmpty(),
-                        loading = plant.id in state.loadingGalleryPlantIds,
-                        highContrast = highContrast,
-                        onRetry = { viewModel.loadGallery(plant.id, force = true) },
-                        onOpenChat = { onOpenChat(plant.id) }
-                    )
+                if (visiblePlants.isEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Surface(shape = RoundedCornerShape(ExpressiveCorners.ExtraLarge), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                            Text("No hay plantas en este filtro.", Modifier.padding(18.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                } else {
+                    items(visiblePlants, key = { "garden_${it.id}" }, span = { GridItemSpan(if (gridMode) 1 else maxLineSpan) }) { plant ->
+                        if (gridMode) {
+                            GardenPlantGridCard(plant, state.progressImagesByPlant[plant.id].orEmpty().size, highContrast) { onOpenChat(plant.id) }
+                        } else {
+                            GardenPlantCard(
+                                plant = plant,
+                                images = state.progressImagesByPlant[plant.id].orEmpty(),
+                                loading = plant.id in state.loadingGalleryPlantIds,
+                                highContrast = highContrast,
+                                onRetry = { viewModel.loadGallery(plant.id, force = true) },
+                                onOpenChat = { onOpenChat(plant.id) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GardenControls(
+    filter: GardenFilter,
+    gridMode: Boolean,
+    onFilter: (GardenFilter) -> Unit,
+    onToggleGrid: () -> Unit,
+    photoCount: Int,
+    plantCount: Int
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(filter == GardenFilter.ALL, { onFilter(GardenFilter.ALL) }, label = { Text("Todas $plantCount") })
+            FilterChip(filter == GardenFilter.WITH_PHOTOS, { onFilter(GardenFilter.WITH_PHOTOS) }, label = { Text("Con fotos $photoCount") })
+            FilterChip(filter == GardenFilter.WITHOUT_PHOTOS, { onFilter(GardenFilter.WITHOUT_PHOTOS) }, label = { Text("Sin fotos ${plantCount - photoCount}") })
+        }
+        TextButton(onClick = onToggleGrid, contentPadding = PaddingValues(horizontal = 8.dp)) {
+            Text(if (gridMode) "Lista" else "Cuadrícula", style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun GardenPlantGridCard(
+    plant: IdentifiedPlantDto,
+    photoCount: Int,
+    highContrast: Boolean,
+    onOpenChat: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(ExpressiveCorners.ExtraLarge),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = BorderStroke(if (highContrast) 2.dp else 1.dp, if (highContrast) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+    ) {
+        Column {
+            Box(Modifier.fillMaxWidth().height(122.dp).clip(RoundedCornerShape(topStart = ExpressiveCorners.ExtraLarge, topEnd = ExpressiveCorners.ExtraLarge))) {
+                if (plant.imageUrl.isNotBlank()) BackendImage(plant.imageUrl, "${plant.commonName} en el jardín", Modifier.fillMaxSize())
+                else Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                    Icon(SproutIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(38.dp))
+                }
+                Surface(Modifier.align(Alignment.TopEnd).padding(8.dp), shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)) {
+                    Text("$photoCount fotos", Modifier.padding(horizontal = 9.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(plant.commonName.ifBlank { plant.scientificName }, style = AgronomIaTheme.emphasizedTypography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (plant.scientificName.isNotBlank()) Text(plant.scientificName, style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                FilledTonalButton(onClick = onOpenChat, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp)) {
+                    Text("Abrir chat", style = MaterialTheme.typography.labelMedium)
+                    Spacer(Modifier.width(4.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(15.dp))
                 }
             }
         }
