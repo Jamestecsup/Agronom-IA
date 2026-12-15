@@ -1,14 +1,34 @@
 # Agronom-IA
 
-Agronom-IA identifica plantas con Pl@ntNet y genera fichas orientativas de cuidado con IA. El usuario puede guardar identificaciones, chatear sobre una planta y planificar cuidados alrededor de su horario.
+<p align="center">
+  <img src="web-user/public/logo.svg" alt="Logo de Agronom-IA" width="96">
+</p>
 
-| Cliente | Backend local | API |
+**Versión final del proyecto Agronom-IA**: plataforma para identificar plantas, consultar información de cuidado con IA y organizar su mantenimiento desde la web o Android.
+
+Incluye una aplicación web para usuarios, una aplicación Android nativa, un panel de administración y dos APIs que comparten la misma base de datos. Esta documentación describe la entrega final y cómo ejecutarla localmente.
+
+## Aplicaciones y servicios
+
+| Componente | Tecnología | Desarrollo local |
 |---|---|---|
-| Android y React de usuario (5174) | Spring Boot (8081) | `/agronomia-api/api/` |
-| React de administración (5173) | Django (8000) | `/api/admin/` |
-| Ambos backends | MySQL Server 8.4 (3306) | Esquema `agronomia` |
+| App Android | Kotlin, Jetpack Compose | API Spring Boot en `8081` |
+| Web de usuario | React, Vite | `5174` → API Spring Boot `/agronomia-api/api/` |
+| Panel de administración | React, Vite | `5173` → API Django `/api/admin/` |
+| API de usuario | Spring Boot 3, Java 17 | `8081`, rutas `/agronomia-api/api/` |
+| API y sitio de administración | Django 4.2, Python 3.12 | `8000`, rutas `/api/admin/` y `/admin/` |
+| Base de datos compartida | MySQL Server 8.4 | `3306`, esquema `agronomia` |
 
-Django conserva su sitio nativo en `/admin/` con CSRF. Los backends comparten MySQL y la identidad de las cuentas. Spring escribe imágenes, fotos de progreso y PDFs pendientes en un directorio configurable (`UPLOAD_DIR` / `PLANT_UPLOAD_DIR`).
+## Funciones incluidas
+
+- **Identificación y jardín:** identifica plantas con Pl@ntNet, guarda fichas y permite revisar fotos de progreso.
+- **Asistente de cuidado:** conversa sobre cada planta y ofrece información orientativa basada en su ficha.
+- **Calendario y riego:** importa el horario semanal de clases desde PDF, organiza cuidados por planta y señala choques con clases u otros riegos. Cuando hay un cruce, Android ofrece hasta dos horas libres para elegir. Las tareas de Canvas se muestran por separado.
+- **Administración:** gestiona cuentas y roles, consulta actividad y genera exportaciones CSV.
+- **Ajustes y privacidad:** configura proveedores de IA y la clave de Pl@ntNet; permite borrar chats o plantas con confirmación.
+- **Marca y accesibilidad:** identidad visual compartida entre web y Android, opciones de contraste y tamaño de texto en la app móvil.
+
+Django conserva su sitio nativo en `/admin/` con protección CSRF. Los backends comparten MySQL y la identidad de las cuentas. Spring almacena imágenes, fotos de progreso y PDFs temporales en un directorio configurable (`UPLOAD_DIR` / `PLANT_UPLOAD_DIR`). Las claves de IA y Pl@ntNet se configuran en el servidor y no se incluyen en el repositorio.
 
 ## Diagramas del proyecto
 
@@ -28,9 +48,7 @@ flowchart LR
   MySQL[("MySQL Server 8.4 - agronomia")]
   Uploads[("Archivos privados - UPLOAD_DIR")]
   PlantNet["Pl@ntNet"]
-  Qwen["Qwen"]
-  Gemini["Gemini AI Studio"]
-  Proveedores["Proveedor IA configurado o del sistema"]
+  Proveedores["Proveedor IA elegido por la cuenta o proveedor del sistema"]
 
   Android -->|/agronomia-api/api/| Spring
   WebUsuario -->|/agronomia-api/api/| Spring
@@ -39,9 +57,7 @@ flowchart LR
   Django -->|datos de administración| MySQL
   Spring --> Uploads
   Spring -->|identificación| PlantNet
-  Spring -->|X-Client: mobile| Qwen
-  Qwen -->|respaldo| Gemini
-  Spring -->|web| Proveedores
+  Spring -->|web y Android| Proveedores
 
   classDef client fill:#f1f5f9,stroke:#475569,color:#111827
   classDef service fill:#dbeafe,stroke:#1d4ed8,color:#111827
@@ -153,27 +169,11 @@ erDiagram
   style AUTH_USER,PERFILES_USUARIO,IMAGENES_PLANTA,PROCESOS_IDENTIFICACION,IDENTIFICACIONES_PLANTA,MENSAJES_CHAT,IMAGENES_PROGRESO_CHAT,IMPORTACIONES_HORARIO_PENDIENTES,HORARIOS_SEMANALES,TAREAS_CUIDADO,PROVEEDORES_IA,PREFERENCIAS_USUARIO,USO_IA_DIARIO fill:#e2e8f0,stroke:#1d4ed8,stroke-width:1px,color:#0f172a
 ```
 
-### Gantt de pendientes
+### Estado de la entrega
 
-Plan estimado para los pendientes anotados en [PROGRESO.md](backend-spring/PROGRESO.md). Las duraciones y el inicio del **7 de diciembre de 2026** son una referencia editable, no fechas comprometidas.
+El alcance funcional y visual del proyecto está cerrado en esta versión final. La guía de despliegue más abajo sirve como referencia para instalar la entrega en una infraestructura propia; requiere configurar credenciales, claves externas, dominio y políticas de seguridad para cada entorno.
 
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","primaryColor":"#dbeafe","primaryTextColor":"#111827","primaryBorderColor":"#1d4ed8","lineColor":"#334155","textColor":"#111827","taskBkgColor":"#dbeafe","taskTextColor":"#111827","taskBorderColor":"#1d4ed8","activeTaskBkgColor":"#dcfce7","activeTaskBorderColor":"#15803d","sectionBkgColor":"#f1f5f9","altSectionBkgColor":"#e2e8f0","gridColor":"#cbd5e1"}}}%%
-gantt
-  title Plan estimado de pendientes
-  dateFormat YYYY-MM-DD
-  axisFormat %d %b
-  section App e IA
-    Prueba móvil con Gemini y backend : 2026-12-07, 3d
-  section Calidad y experiencia
-    Incorporar fuentes WOFF2 con licencia : 2026-12-07, 2d
-    Configurar pruebas UI y auditoría WCAG : 2026-12-09, 5d
-  section Mantenimiento
-    Actualizar Django antes de exposición : 2026-12-09, 5d
-    Validación de regresión previa a demo : 2026-12-16, 2d
-```
-
-## Inicio rápido (Windows, desarrollo)
+## Ejecución local (Windows)
 
 Requisitos mínimos: MySQL Server 8.4 en `3306`, JDK 17, Python 3.12 (ver `backend-django/requirements.txt`), Node.js 18+ y npm.
 
@@ -294,9 +294,39 @@ Esta guía resume el despliegue real del repositorio. Ajusta rutas, usuario del 
 - [Configuración IA](docs/CONFIG-IA.md)
 - Scripts locales: `scripts/iniciar-demo.ps1`, `scripts/migrar-db.ps1`, `scripts/check-servicios.ps1`
 
-## Contratos y mantenimiento (resumen)
+## Pruebas y compilación
 
-- La API de usuario acepta hasta cinco JPEG/PNG autenticados mediante `Authorization: Bearer`. Conserva rutas de compatibilidad indicadas en Spring.
-- Panel usa token Bearer firmado por Django (8 h); usuario usa token firmado por Spring.
-- Migraciones históricas Django + Flyway (Spring) para evolución del esquema compartido.
-- [Progreso](backend-spring/PROGRESO.md)
+Ejecuta cada comando desde el directorio indicado. Las pruebas de Spring y Django usan dobles o una base SQLite de prueba; no necesitan llamar a proveedores externos de IA ni a Pl@ntNet.
+
+```powershell
+# API de usuario
+cd backend-spring
+.\mvnw.cmd -q test
+
+# Panel de administración
+cd ..\backend-django
+$env:USE_SQLITE = "1"
+.venv\Scripts\python.exe manage.py test
+
+# Web de usuario
+cd ..\web-user
+npm.cmd test
+npm.cmd run build
+
+# Web de administración
+cd ..\web-admin
+npm.cmd run build
+
+# Android
+cd ..\App movil
+.\gradlew.bat :app:assembleDebug
+```
+
+## Documentación técnica
+
+- [App Android](App%20movil/README.md)
+- [API Spring Boot](backend-spring/README.md)
+- [Panel y API Django](backend-django/README.md)
+- [Web de usuario](web-user/README.md)
+- [Modelo y configuración de base de datos](docs/BASE-DATOS.md)
+- [Configuración de proveedores de IA](docs/CONFIG-IA.md)
